@@ -1,4 +1,4 @@
-// [Diubah oleh Gemini - 2026-12-06] Renderer UI Stay Pro v1.5 (Guided First-Run Onboarding, Google Drive appDataFolder, Panel Penyimpanan Data, MMORPG Quest Rank E-S, & Fit 100vh)
+// [Diubah oleh Gemini - 2026-12-07] Renderer UI Stay Pro v1.6 (Status Live Browser Extension, Situs Distraksi Kustom, Guided Onboarding, Google Drive, MMORPG Quest, & Fit 100vh)
 import { icons } from "./icons";
 import { difficultyMeta, TASK_DIFFICULTIES } from "./rpg";
 import type {
@@ -969,12 +969,53 @@ function renderSettingsTab(ctx: UiRenderContext): string {
         <div class="inspector-block" style="margin-top:14px">
           <div class="inspector-label-row">
             <span>Pairing Browser Extension</span>
-            <span class="tag tag-positive mono">127.0.0.1:${data.settings.loopback_port}</span>
+            <span class="tag ${data.settings.extension_connected ? "tag-positive" : ""} mono">
+              ${data.settings.extension_connected ? "Aktif" : "Menunggu"} · :${data.settings.loopback_port}
+            </span>
           </div>
           <p class="card-meta" style="margin:0 0 8px 0;line-height:1.45">Muat folder <code class="mono">Windows/extension/</code> lewat Load Unpacked di Chrome, Edge, atau Brave, lalu tempel token lokal berikut pada popup ekstensi.</p>
           <div class="token-box">
             <span style="flex:1">${esc(data.settings.local_token)}</span>
             <button class="btn btn-sm" type="button" data-action="copy-token" data-token="${esc(data.settings.local_token)}">${icons.copy()} Salin</button>
+            <button class="btn btn-sm" type="button" data-action="open-extension-folder">${icons.externalLink()} Folder</button>
+          </div>
+        </div>
+
+        <div class="inspector-block" style="margin-top:12px">
+          <div class="inspector-label-row">
+            <span>Situs distraksi kustom</span>
+            <span class="card-meta tabular">${data.settings.custom_blocked_domains.length}/30 domain</span>
+          </div>
+          <p class="card-meta" style="margin:0 0 8px 0;line-height:1.4">
+            Otomatis dikunci oleh Extension saat <strong>Mode Fokus</strong> aktif atau batas scroll harian tercapai.
+          </p>
+          <form class="inline-form" id="add-domain-form" style="margin-bottom:8px">
+            <input class="input" id="custom-domain-input" placeholder="Contoh: x.com, reddit.com, twitch.tv" autocomplete="off" />
+            <button class="btn btn-sm" type="submit">${icons.plus()} Tambah</button>
+          </form>
+          ${
+            data.settings.custom_blocked_domains.length === 0
+              ? `<div class="card-meta">Belum ada domain kustom. Pilih cepat di bawah atau ketik domain baru.</div>`
+              : `<div class="domain-chip-row">
+                  ${data.settings.custom_blocked_domains
+                    .map(
+                      (dom) => `
+                    <span class="domain-chip mono">
+                      <span>${esc(dom)}</span>
+                      <button class="domain-chip-rm" type="button" data-action="remove-domain" data-domain="${esc(dom)}" aria-label="Hapus ${esc(dom)}">×</button>
+                    </span>`
+                    )
+                    .join("")}
+                </div>`
+          }
+          <div class="domain-preset-row">
+            ${["x.com", "reddit.com", "facebook.com", "twitch.tv"]
+              .filter((p) => !data.settings.custom_blocked_domains.includes(p))
+              .map(
+                (p) =>
+                  `<button class="domain-preset-btn mono" type="button" data-action="add-preset-domain" data-domain="${p}">+ ${p}</button>`
+              )
+              .join("")}
           </div>
         </div>
       </section>
@@ -1140,8 +1181,8 @@ export function renderApp(ctx: UiRenderContext): string {
               <button class="btn btn-sm" data-action="sync-now">Sync</button>
             </div>
             <div class="status-line">
-              <span>Sensor browser</span>
-              <span class="mono" style="color:var(--positive)">:${data.settings.loopback_port}</span>
+              <span><span class="status-dot ${data.settings.extension_connected ? "ok" : "local"}"></span>${data.settings.extension_connected ? "Ekstensi aktif" : "Ekstensi siaga"}</span>
+              <span class="mono" style="color:${data.settings.extension_connected ? "var(--positive)" : "var(--text-muted)"}">:${data.settings.loopback_port}</span>
             </div>
           </div>
           <button class="theme-toggle" data-action="toggle-theme">

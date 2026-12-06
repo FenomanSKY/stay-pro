@@ -1,4 +1,4 @@
-// [Diubah oleh Gemini - 2026-12-06] Modul utama Tauri 2 Stay Pro Desktop (IPC commands + MMORPG Quest/EXP + Google Drive appDataFolder Sync)
+// [Diubah oleh Gemini - 2026-12-07] Modul utama Tauri 2 Stay Pro Desktop (IPC commands + MMORPG Quest/EXP + Situs Distraksi Kustom + Extension Heartbeat + Google Drive appDataFolder Sync)
 pub mod db;
 pub mod gdrive;
 pub mod loopback;
@@ -157,6 +157,67 @@ fn update_daily_exp_target(
     let today = Database::today_local_date();
     guard.recompute_day(&today)?;
     guard.get_dashboard(false)
+}
+
+#[tauri::command]
+fn update_custom_blocked_domains(
+    state: State<AppState>,
+    domains: Vec<String>,
+) -> Result<DashboardPayload, String> {
+    let guard = state.db.lock().map_err(|_| "db lock".to_string())?;
+    guard.set_custom_blocked_domains(&domains)?;
+    guard.get_dashboard(false)
+}
+
+#[tauri::command]
+fn open_extension_folder() -> Result<String, String> {
+    let mut candidates: Vec<PathBuf> = Vec::new();
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            candidates.push(dir.join("extension"));
+            candidates.push(dir.join("Windows").join("extension"));
+            if let Some(p1) = dir.parent() {
+                candidates.push(p1.join("extension"));
+                if let Some(p2) = p1.parent() {
+                    candidates.push(p2.join("extension"));
+                    if let Some(p3) = p2.parent() {
+                        candidates.push(p3.join("extension"));
+                        if let Some(p4) = p3.parent() {
+                            candidates.push(p4.join("extension"));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if let Ok(cwd) = std::env::current_dir() {
+        candidates.push(cwd.join("extension"));
+        candidates.push(cwd.join("Windows").join("extension"));
+        if let Some(p1) = cwd.parent() {
+            candidates.push(p1.join("extension"));
+        }
+    }
+
+    let found = candidates
+        .into_iter()
+        .find(|p| p.join("manifest.json").is_file());
+
+    let Some(ext_dir) = found else {
+        return Err(
+            "Folder ekstensi tidak ditemukan di sekitar berkas ini. Ekstrak Stay-Pro-Extension.zip lalu muat lewat Load Unpacked di browser."
+                .to_string(),
+        );
+    };
+
+    let target = ext_dir.to_string_lossy().to_string();
+    #[cfg(target_os = "windows")]
+    {
+        std::process::Command::new("explorer")
+            .arg(&ext_dir)
+            .spawn()
+            .map_err(|e| format!("Gagal membuka File Explorer: {e}"))?;
+    }
+    Ok(target)
 }
 
 #[tauri::command]
@@ -374,6 +435,8 @@ pub fn run() {
             simulate_scroll,
             update_limits,
             update_daily_exp_target,
+            update_custom_blocked_domains,
+            open_extension_folder,
             save_google_oauth_config,
             import_google_oauth_json,
             open_google_console_step,

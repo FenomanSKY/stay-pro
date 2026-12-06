@@ -1,4 +1,4 @@
-// [Diubah oleh Gemini - 2026-12-06] Penyimpanan lokal SQLite (local-first + sistem MMORPG Quest & EXP) untuk Stay Pro Desktop Windows
+// [Diubah oleh Gemini - 2026-12-07] Penyimpanan lokal SQLite (local-first + sistem MMORPG Quest & EXP + Custom Blocked Domains + Extension Heartbeat) untuk Stay Pro Desktop Windows
 use crate::gdrive::CloudFileInfo;
 use crate::rpg::{
     build_rpg_status, clamp_exp_reward, focus_exp_reward, RpgProfileStatus, TaskDifficulty,
@@ -104,6 +104,9 @@ pub struct PublicSettings {
     pub gdrive_embedded_client: bool,
     pub onboarding_completed: bool,
     pub last_sync_at: Option<String>,
+    pub custom_blocked_domains: Vec<String>,
+    pub extension_connected: bool,
+    pub extension_last_seen_at: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -196,10 +199,19 @@ pub struct ExtensionStateResponse {
     pub today_total_scroll: u32,
     pub windows_scroll: u32,
     pub android_scroll: u32,
+    pub tiktok_scroll: u32,
+    pub yt_shorts_scroll: u32,
+    pub ig_reels_scroll: u32,
     pub daily_limit: u32,
     pub focus_mode_active: bool,
+    pub focus_remaining_sec: i64,
     pub alert_level: String,
     pub mascot_state: String,
+    pub rpg_level: u32,
+    pub rpg_title: String,
+    pub daily_exp_earned: u32,
+    pub daily_exp_target: u32,
+    pub custom_blocked_domains: Vec<String>,
     pub suggested_activity: Option<ActivitySuggestion>,
 }
 
@@ -1318,7 +1330,9 @@ impl Database {
         let eval = self.recompute_day(&today)?;
         let scroll = self.get_today_scroll_breakdown()?;
         let limit = self.daily_scroll_limit();
-        let focus_active = self.get_active_focus()?.is_some();
+        let active_focus = self.get_active_focus()?;
+        let focus_active = active_focus.is_some();
+        let focus_remaining_sec = active_focus.as_ref().map(|f| f.remaining_sec).unwrap_or(0);
         let alert_level = Self::compute_alert_level(scroll.total, limit, focus_active);
         let scroll_ratio = if limit > 0 {
             scroll.total as f64 / limit as f64
@@ -1332,15 +1346,25 @@ impl Database {
             false,
             scroll.total > 0 || focus_active,
         );
+        let rpg = self.get_rpg_status();
 
         Ok(ExtensionStateResponse {
             today_total_scroll: scroll.total,
             windows_scroll: scroll.windows,
             android_scroll: scroll.android,
+            tiktok_scroll: scroll.tiktok,
+            yt_shorts_scroll: scroll.yt_shorts,
+            ig_reels_scroll: scroll.ig_reels,
             daily_limit: limit,
             focus_mode_active: focus_active,
+            focus_remaining_sec,
             alert_level: alert_level.to_string(),
             mascot_state: live_mascot.as_str().to_string(),
+            rpg_level: rpg.level,
+            rpg_title: rpg.title,
+            daily_exp_earned: rpg.daily_exp_earned,
+            daily_exp_target: rpg.daily_exp_target,
+            custom_blocked_domains: self.get_custom_blocked_domains(),
             suggested_activity: self.pick_suggestion(),
         })
     }
@@ -1369,7 +1393,8 @@ impl Database {
             any_activity,
         );
 
-        let microcopy = mascot_microcopy(mascot, eval.streak_count, eval.frozen_days);
+        let scroll_exceeded = limit > 0 && scroll.total > limit;
+        let microcopy = mascot_microcopy(mascot, eval.streak_count, eval.frozen_days, scroll_exceeded);
         let rpg = self.get_rpg_status();
         let suggestions = self.list_suggestions()?;
         let highlighted_suggestion = self.pick_suggestion();
@@ -1693,6 +1718,49 @@ impl Database {
         Ok(list)
     }
 
+    pub fn get_custom_blocked_domains(&self) -> Vec<String> {
+        let raw = self.get_setting("custom_blocked_domains_json");
+        let parsed: Vec<String> = serde_json::from_str(&raw).unwrap_or_default();
+        let mut out = Vec::new();
+        for item in parsed {
+            if let Some(clean) = normalize_domain(&item) {
+                if !out.contains(&clean) && out.len() < 30 {
+                    out.push(clean);
+                }
+            }
+        }
+        out
+    }
+
+    pub fn set_custom_blocked_domains(&self, raw_domains: &[String]) -> Result<Vec<String>, String> {
+        let mut out = Vec::new();
+        for item in raw_domains {
+            if let Some(clean) = normalize_domain(item) {
+                if !out.contains(&clean) && out.len() < 30 {
+                    out.push(clean);
+                }
+            }
+        }
+        let json = serde_json::to_string(&out).map_err(|e| format!("serialize domains: {e}"))?;
+        self.set_setting("custom_blocked_domains_json", &json)?;
+        Ok(out)
+    }
+
+    pub fn record_extension_heartbeat(&self) {
+        let _ = self.set_setting("extension_last_seen_at", &Utc::now().to_rfc3339());
+    }
+
+    fn extension_connection_status(&self) -> (bool, Option<String>) {
+        let raw = self.get_setting("extension_last_seen_at");
+        if raw.trim().is_empty() {
+            return (false, None);
+        }
+        let connected = DateTime::parse_from_rfc3339(&raw)
+            .map(|dt| (Utc::now() - dt.with_timezone(&Utc)).num_seconds() <= 120)
+            .unwrap_or(false);
+        (connected, Some(raw))
+    }
+
     pub fn public_settings(&self) -> PublicSettings {
         let last_sync = self.get_setting("last_sync_at");
         let saved_cid = self.get_setting("gdrive_client_id");
@@ -1706,6 +1774,7 @@ impl Database {
         let onboarding_completed = self.get_setting("onboarding_completed") == "1"
             || connected
             || tasks_active > 0;
+        let (extension_connected, extension_last_seen_at) = self.extension_connection_status();
         PublicSettings {
             device_id: self.get_setting("device_id"),
             device_name: self.get_setting("device_name"),
@@ -1723,6 +1792,9 @@ impl Database {
             gdrive_embedded_client: embedded,
             onboarding_completed,
             last_sync_at: if last_sync.is_empty() { None } else { Some(last_sync) },
+            custom_blocked_domains: self.get_custom_blocked_domains(),
+            extension_connected,
+            extension_last_seen_at,
         }
     }
 
@@ -2047,14 +2119,54 @@ impl Database {
     }
 }
 
-pub fn mascot_microcopy(state: MascotState, streak: u32, frozen_days: u32) -> String {
+pub fn normalize_domain(raw: &str) -> Option<String> {
+    let mut s = raw.trim().to_ascii_lowercase();
+    if s.is_empty() {
+        return None;
+    }
+    if let Some(pos) = s.find("://") {
+        s = s[pos + 3..].to_string();
+    }
+    if let Some(pos) = s.find(['/', '?', '#']) {
+        s.truncate(pos);
+    }
+    if let Some(pos) = s.find(':') {
+        s.truncate(pos);
+    }
+    let trimmed = s.trim_matches('.');
+    let without_www = trimmed.strip_prefix("www.").unwrap_or(trimmed);
+    if without_www.is_empty() || without_www.len() > 120 || !without_www.contains('.') {
+        return None;
+    }
+    let valid = without_www.split('.').all(|label| {
+        !label.is_empty()
+            && !label.starts_with('-')
+            && !label.ends_with('-')
+            && label.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+    });
+    if !valid {
+        return None;
+    }
+    Some(without_www.to_string())
+}
+
+pub fn mascot_microcopy(
+    state: MascotState,
+    streak: u32,
+    frozen_days: u32,
+    scroll_exceeded: bool,
+) -> String {
     match state {
         MascotState::MascotNormal => "Belum ada scroll tercatat hari ini. Mulai dengan satu tugas utama".to_string(),
         MascotState::MascotBerapi => {
             format!("Hari produktif penuh. Streak hari ke-{streak} menyala stabil")
         }
         MascotState::MascotApiSedang => {
-            "Batas scroll terjaga. Selesaikan target tugas hari ini untuk status Berapi-api".to_string()
+            if scroll_exceeded {
+                "Batas scroll hari ini terlampaui, namun quest yang selesai menahan api tetap menyala.".to_string()
+            } else {
+                "Batas scroll terjaga. Selesaikan target tugas hari ini untuk status Berapi-api".to_string()
+            }
         }
         MascotState::MascotSelesai => {
             "Tugas tercatat selesai. Ritme harian tetap di jalur".to_string()
@@ -2251,5 +2363,54 @@ mod tests {
         assert_eq!(dash.tasks.len(), 2);
         assert_eq!(dash.rpg.daily_task_exp, 160);
         assert_eq!(dash.today_note, "Catatan sinkron dari Android");
+    }
+
+    #[test]
+    fn test_mascot_microcopy_api_sedang_when_scroll_exceeded() {
+        let db = Database::open_in_memory(47821).unwrap();
+        db.set_setting("daily_scroll_limit", "10").unwrap();
+        let t = db.add_task("Kerjakan modul utama", true, None, Some("sedang"), None).unwrap();
+        db.toggle_task(&t.id).unwrap();
+        db.record_scroll("tiktok", 15, 90, None).unwrap();
+
+        let dash = db.get_dashboard(false).unwrap();
+        assert_eq!(dash.flame_level, "api_sedang");
+        assert!(
+            dash.mascot_microcopy.to_lowercase().contains("terlampaui"),
+            "Microcopy Api sedang saat batas scroll terlampaui harus menyebutkan terlampaui, bukan: {}",
+            dash.mascot_microcopy
+        );
+        assert!(!dash.mascot_microcopy.to_lowercase().contains("terjaga"));
+    }
+
+    #[test]
+    fn test_custom_blocked_domains_normalization_and_extension_heartbeat() {
+        let db = Database::open_in_memory(47821).unwrap();
+        assert!(!db.public_settings().extension_connected);
+
+        let saved = db
+            .set_custom_blocked_domains(&[
+                "https://www.Reddit.com/r/all".to_string(),
+                "X.COM".to_string(),
+                "x.com".to_string(),
+                "tidak valid".to_string(),
+                "localhost:3000".to_string(),
+                "twitch.tv/directory".to_string(),
+            ])
+            .unwrap();
+        assert_eq!(saved, vec!["reddit.com", "x.com", "twitch.tv"]);
+
+        db.record_extension_heartbeat();
+        let settings = db.public_settings();
+        assert!(settings.extension_connected);
+        assert!(settings.extension_last_seen_at.is_some());
+        assert_eq!(settings.custom_blocked_domains, vec!["reddit.com", "x.com", "twitch.tv"]);
+
+        db.record_scroll("tiktok", 3, 25, None).unwrap();
+        let ext = db.get_extension_state().unwrap();
+        assert_eq!(ext.tiktok_scroll, 3);
+        assert_eq!(ext.yt_shorts_scroll, 0);
+        assert_eq!(ext.custom_blocked_domains, vec!["reddit.com", "x.com", "twitch.tv"]);
+        assert_eq!(ext.rpg_level, 1);
     }
 }

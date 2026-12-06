@@ -1,4 +1,4 @@
-// [Diubah oleh Gemini - 2026-12-06] Content script sensor scroll per video unik (anti bolak-balik) + Floating Live HUD Overlay & Blocker Sora (TikTok, YT Shorts, IG Reels)
+// [Diubah oleh Gemini - 2026-12-07] Content script Stay Pro v0.2: sensor scroll per video unik (anti bolak-balik), Floating Live HUD (toggleable), pemblokir situs distraksi kustom, & klaim XP langsung dari layar pemblokir Sora
 (() => {
   const COOLDOWN_MS = 650;
   const MAX_SEEN_VIDEOS = 500;
@@ -14,14 +14,20 @@
   let duplicateNoticeUntil = 0;
   let duplicateTimer = null;
   let hudCollapsed = false;
-  let hudPos = null; // { right, top } atau { left, top } setelah di-drag
+  let hudEnabled = true;
+  let hudPos = null; // { left, top } setelah di-drag
   let latestState = {
     today_total_scroll: 0,
     daily_limit: 40,
     windows_scroll: 0,
     android_scroll: 0,
+    tiktok_scroll: 0,
+    yt_shorts_scroll: 0,
+    ig_reels_scroll: 0,
     focus_mode_active: false,
+    focus_remaining_sec: 0,
     alert_level: "none",
+    custom_blocked_domains: [],
     suggested_activity: null,
   };
 
@@ -34,6 +40,60 @@
     const m = String(d.getMonth() + 1).padStart(2, "0");
     const day = String(d.getDate()).padStart(2, "0");
     return `${y}-${m}-${day}`;
+  }
+
+  function normalizeDomain(raw) {
+    let s = String(raw || "").trim().toLowerCase();
+    if (!s) return null;
+    s = s.replace(/^[a-z][a-z0-9+.-]*:\/\//, "");
+    s = s.split(/[/?#]/)[0] || "";
+    s = s.split(":")[0] || "";
+    s = s.replace(/^\.+|\.+$/g, "");
+    if (s.startsWith("www.")) s = s.slice(4);
+    if (!s || s.length > 120 || !s.includes(".")) return null;
+    if (!/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(s)) return null;
+    return s;
+  }
+
+  function matchCustomBlockedDomain(rawUrl, customDomains) {
+    if (!Array.isArray(customDomains) || customDomains.length === 0) return null;
+    let host = "";
+    try {
+      host = new URL(rawUrl).hostname.toLowerCase();
+    } catch {
+      return null;
+    }
+    if (!host) return null;
+    for (const item of customDomains) {
+      const dom = normalizeDomain(item);
+      if (!dom) continue;
+      if (host === dom || host.endsWith(`.${dom}`)) return dom;
+    }
+    return null;
+  }
+
+  function shouldBlockPage(platform, rawUrl, state) {
+    const focusOn = Boolean(state?.focus_mode_active);
+    const limitBlocked = state?.alert_level === "blocked";
+    if (!focusOn && !limitBlocked) {
+      return { blocked: false, reason: null, matchedDomain: null };
+    }
+    if (platform) {
+      return {
+        blocked: true,
+        reason: focusOn ? "feed_focus" : "feed_limit",
+        matchedDomain: null,
+      };
+    }
+    const matched = matchCustomBlockedDomain(rawUrl, state?.custom_blocked_domains || []);
+    if (matched) {
+      return {
+        blocked: true,
+        reason: focusOn ? "custom_focus" : "custom_limit",
+        matchedDomain: matched,
+      };
+    }
+    return { blocked: false, reason: null, matchedDomain: null };
   }
 
   function loadSeenForDate(dateIso) {
@@ -105,6 +165,13 @@
     return "Feed";
   }
 
+  function formatTimer(sec) {
+    const safe = Math.max(0, Math.floor(Number(sec || 0)));
+    const m = Math.floor(safe / 60);
+    const s = safe % 60;
+    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  }
+
   function findActiveVideoElement() {
     const videos = Array.from(document.querySelectorAll("video"));
     const vh = window.innerHeight || 800;
@@ -125,7 +192,6 @@
 
   function extractTikTokDomKey(videoEl) {
     if (!videoEl) return "";
-    // 1. Cari ID video TikTok dari container terdekat (article / item container)
     const container =
       videoEl.closest(
         'article, [data-e2e="recommend-list-item-container"], [data-e2e="search_video-item"], [data-video-id], [data-scroll-index]'
@@ -150,7 +216,6 @@
         if (m && m[1]) return m[1];
       }
 
-      // 2. Kombinasi author + caption (stabil meski di-scroll bolak-balik di For You feed)
       const authorEl = container.querySelector(
         '[data-e2e="video-author-uniqueid"], [data-e2e="browse-username"], a[href^="/@"]'
       );
@@ -168,7 +233,6 @@
       }
     }
 
-    // 3. Fallback src / poster stabil
     const src = (videoEl.currentSrc || videoEl.src || videoEl.getAttribute("poster") || "").trim();
     if (src) return `src:${src.slice(0, 96)}`;
     return "";
@@ -279,71 +343,155 @@
   }
 
   function renderStateOverlay(stateInput) {
-    const platform = detectPlatform(location.href);
-    if (!platform) {
-      clearOverlay();
-      return;
-    }
-
     if (stateInput) {
       latestState = { ...latestState, ...stateInput };
     }
     const state = latestState;
-    const root = ensureShadow();
+    const platform = detectPlatform(location.href);
+    const blockDecision = shouldBlockPage(platform, location.href, state);
 
-    // 1. Blocked (kuota habis atau Focus Mode aktif) -> layar penuh pemblokir Sora
-    if (state.alert_level === "blocked" || state.focus_mode_active) {
+    // 1. Blocked (kuota habis atau Focus Mode aktif — baik feed short-form maupun situs distraksi kustom)
+    if (blockDecision.blocked) {
       pauseAllVideos();
+      const root = ensureShadow();
       shadowHost.style.pointerEvents = "auto";
       const soraFile = state.focus_mode_active ? "sora-focus.svg" : "sora-abu-gosong.svg";
       const soraUrl = safeMascotUrl(soraFile);
+      const isCustom = Boolean(blockDecision.matchedDomain);
       const heading = state.focus_mode_active
-        ? "Mode Fokus Sedang Aktif"
-        : "Batas Scroll Harian Tercapai";
-      const sugTitle =
-        state.suggested_activity?.title ||
-        "Jalan keluar 10 menit atau lanjutkan tugas prioritasmu.";
-      const sugCat = state.suggested_activity?.category || "produktif";
+        ? isCustom
+          ? `Mode Fokus Mengunci ${blockDecision.matchedDomain}`
+          : "Mode Fokus Sedang Aktif"
+        : isCustom
+          ? `Situs Distraksi Terkunci (${blockDecision.matchedDomain})`
+          : "Batas Scroll Harian Tercapai";
+
+      const focusPill =
+        state.focus_mode_active && Number(state.focus_remaining_sec || 0) > 0
+          ? `<div class="sp-focus-pill">Sisa sesi fokus: <strong>${formatTimer(state.focus_remaining_sec)}</strong></div>`
+          : "";
+
+      const sug = state.suggested_activity;
+      const sugTitle = sug?.title || "Jalan keluar 10 menit atau lanjutkan tugas prioritasmu.";
+      const sugCat = sug?.category || "produktif";
+      const sugXp = Number(sug?.exp_reward || 15);
+      const canClaim = Boolean(sug?.id);
 
       root.innerHTML = `
         <style>
           .sp-backdrop {
             position: fixed; inset: 0; background: rgba(14, 15, 17, 0.94);
+            backdrop-filter: blur(8px);
             display: flex; align-items: center; justify-content: center;
             font-family: "Segoe UI", system-ui, sans-serif; color: #f0f0f2;
           }
           .sp-modal {
-            width: min(460px, 92vw); background: #1a1c20; border: 1px solid rgba(255,255,255,0.14);
-            border-radius: 18px; padding: 28px 26px; text-align: center;
+            width: min(468px, 92vw); background: #17191d; border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 16px; padding: 26px 24px; text-align: center;
             box-shadow: 0 24px 64px rgba(0,0,0,0.65);
           }
-          .sp-modal img { width: 112px; height: 112px; margin-bottom: 10px; }
-          .sp-h { margin: 0 0 6px 0; font-size: 20px; font-weight: 700; }
-          .sp-meta { font-size: 13px; color: #a4a8b2; margin-bottom: 18px; }
-          .sp-sug {
-            background: #141518; border: 1px solid rgba(232,106,36,0.4);
-            border-radius: 12px; padding: 14px; margin-bottom: 18px; text-align: left;
+          .sp-modal img { display: block; width: 100px; height: 100px; margin: 0 auto 10px auto; }
+          .sp-badge {
+            display: inline-block; font-size: 11px; font-weight: 600;
+            padding: 3px 10px; border-radius: 999px; margin-bottom: 10px;
+            background: rgba(232,106,36,0.16); border: 1px solid rgba(232,106,36,0.45);
+            color: #f4a261;
           }
-          .sp-sug-cat { font-size: 11px; font-weight: 700; color: #eab308; }
-          .sp-sug-txt { font-size: 14px; font-weight: 600; margin-top: 4px; color: #f0f0f2; }
+          .sp-h { margin: 0 0 6px 0; font-size: 19px; font-weight: 700; line-height: 1.3; }
+          .sp-meta { font-size: 12.5px; color: #9ea3ae; margin-bottom: 14px; font-variant-numeric: tabular-nums; }
+          .sp-focus-pill {
+            display: inline-block; font-size: 12px; color: #fde68a;
+            background: rgba(234,179,8,0.14); border: 1px solid rgba(234,179,8,0.35);
+            padding: 4px 10px; border-radius: 8px; margin-bottom: 14px; font-variant-numeric: tabular-nums;
+          }
+          .sp-sug {
+            background: #0e0f11; border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 12px; padding: 13px 14px; margin-bottom: 16px; text-align: left;
+          }
+          .sp-sug-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+          .sp-sug-cat { font-size: 11px; font-weight: 600; color: #eab308; }
+          .sp-sug-xp {
+            font-size: 11px; font-weight: 700; color: #4cc38a;
+            background: rgba(76,195,138,0.14); border: 1px solid rgba(76,195,138,0.32);
+            padding: 2px 7px; border-radius: 6px;
+          }
+          .sp-sug-txt { font-size: 14px; font-weight: 600; margin-top: 5px; color: #f0f0f2; line-height: 1.4; }
+          .sp-actions { display: flex; flex-direction: column; gap: 8px; }
           .sp-btn {
             width: 100%; padding: 11px 16px; border-radius: 10px; border: none;
-            background: #e86a24; color: #fff; font-size: 14px; font-weight: 600; cursor: pointer;
+            background: #e86a24; color: #fff; font-size: 13.5px; font-weight: 600; cursor: pointer;
           }
           .sp-btn:hover { background: #d95b16; }
+          .sp-btn:disabled { opacity: 0.65; cursor: default; }
+          .sp-btn-sec {
+            width: 100%; padding: 9px 14px; border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.14); background: transparent;
+            color: #c5c9d3; font-size: 12.5px; font-weight: 500; cursor: pointer;
+          }
+          .sp-btn-sec:hover { background: rgba(255,255,255,0.06); color: #fff; }
+          .sp-status { margin-top: 10px; font-size: 12px; color: #4cc38a; min-height: 16px; }
         </style>
-        <div class="sp-backdrop">
+        <div class="sp-backdrop" id="sp-blocker" data-reason="${esc(blockDecision.reason)}" data-domain="${esc(blockDecision.matchedDomain || "")}">
           <div class="sp-modal">
             ${soraUrl ? `<img src="${soraUrl}" alt="Sora Stay Pro" />` : ""}
-            <h2 class="sp-h">${heading}</h2>
+            <div class="sp-badge">${isCustom ? "Situs Distraksi Kustom" : "Stay Pro Shield"}</div>
+            <h2 class="sp-h">${esc(heading)}</h2>
             <div class="sp-meta">Total hari ini: <strong>${state.today_total_scroll} / ${state.daily_limit}</strong> scroll (Windows ${state.windows_scroll} · Android ${state.android_scroll})</div>
+            ${focusPill}
             <div class="sp-sug">
-              <div class="sp-sug-cat">Saran Pengganti · ${esc(sugCat)}</div>
+              <div class="sp-sug-head">
+                <span class="sp-sug-cat">Saran Pengganti · ${esc(sugCat)}</span>
+                <span class="sp-sug-xp">+${sugXp} XP</span>
+              </div>
               <div class="sp-sug-txt">${esc(sugTitle)}</div>
             </div>
-            <button class="sp-btn" id="sp-leave-btn">Kembali Produktif (Tinggalkan Halaman)</button>
+            <div class="sp-actions">
+              ${
+                canClaim
+                  ? `<button class="sp-btn" id="sp-claim-btn">Klaim Aktivitas (+${sugXp} XP) & Tinggalkan</button>
+                     <button class="sp-btn-sec" id="sp-leave-btn">Tinggalkan Halaman Saja</button>`
+                  : `<button class="sp-btn" id="sp-leave-btn">Kembali Produktif (Tinggalkan Halaman)</button>`
+              }
+            </div>
+            <div class="sp-status" id="sp-claim-status"></div>
           </div>
         </div>`;
+
+      const claimBtn = root.getElementById("sp-claim-btn");
+      const statusEl = root.getElementById("sp-claim-status");
+      if (claimBtn && sug?.id) {
+        claimBtn.onclick = () => {
+          claimBtn.disabled = true;
+          claimBtn.textContent = "Mencatat XP ke Stay Pro...";
+          if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.sendMessage) {
+            chrome.runtime.sendMessage({ type: "CLAIM_ACTIVITY", id: sug.id }, (resp) => {
+              if (chrome.runtime.lastError || !resp?.ok) {
+                if (statusEl) {
+                  statusEl.textContent = resp?.error || "Desktop offline — tetap menutup halaman...";
+                  statusEl.style.color = "#eab308";
+                }
+                setTimeout(() => {
+                  window.location.href = "about:blank";
+                }, 900);
+                return;
+              }
+              const xp = resp.xp;
+              if (statusEl) {
+                statusEl.textContent = xp?.leveled_up
+                  ? `Naik Level! Sora Lv. ${xp.new_level} ${xp.new_title} (+${xp.exp_delta} XP)`
+                  : `Tercatat +${xp?.exp_delta || sugXp} XP di Stay Pro Desktop!`;
+              }
+              claimBtn.textContent = "XP Tercatat ✓";
+              setTimeout(() => {
+                window.location.href = "about:blank";
+              }, 850);
+            });
+          } else {
+            if (statusEl) statusEl.textContent = `Tercatat +${sugXp} XP!`;
+            claimBtn.textContent = "XP Tercatat ✓";
+          }
+        };
+      }
 
       const leaveBtn = root.getElementById("sp-leave-btn");
       if (leaveBtn) {
@@ -354,7 +502,20 @@
       return;
     }
 
-    // 2. Floating Live Scroll Counter HUD (SELALU TAMPIL saat membuka TikTok / YT Shorts / IG Reels)
+    // Bukan feed short-form & tidak diblokir -> pastikan halaman bersih tanpa overlay
+    if (!platform) {
+      clearOverlay();
+      return;
+    }
+
+    // Jika user menonaktifkan Floating HUD dari Popup -> tetap hitung scroll diam-diam tanpa overlay
+    if (!hudEnabled) {
+      clearOverlay();
+      return;
+    }
+
+    // 2. Floating Live Scroll Counter HUD (TikTok / YT Shorts / IG Reels)
+    const root = ensureShadow();
     shadowHost.style.pointerEvents = "none";
     const total = Number(state.today_total_scroll || 0);
     const limit = Math.max(1, Number(state.daily_limit || 40));
@@ -477,14 +638,12 @@
     const deltaSec = Math.min(60, Math.max(1, Math.round((now - lastTickAt) / 1000)));
     lastTickAt = now;
     sessionCount += 1;
-    // Video baru unik terhitung -> segera bersihkan notifikasi duplikat agar subtitle akurat
     duplicateNoticeUntil = 0;
     if (duplicateTimer) {
       clearTimeout(duplicateTimer);
       duplicateTimer = null;
     }
 
-    // Optimistic update agar angka di overlay naik seketika
     latestState = {
       ...latestState,
       today_total_scroll: Number(latestState.today_total_scroll || 0) + 1,
@@ -500,6 +659,7 @@
         },
         (resp) => {
           if (chrome.runtime.lastError) return;
+          if (typeof resp?.hudEnabled === "boolean") hudEnabled = resp.hudEnabled;
           if (resp?.state) renderStateOverlay(resp.state);
         }
       );
@@ -507,41 +667,40 @@
   }
 
   function requestInitialState() {
-    renderStateOverlay(null);
     if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.sendMessage) {
       chrome.runtime.sendMessage({ type: "GET_STATE" }, (resp) => {
         if (chrome.runtime.lastError) return;
+        if (typeof resp?.hudEnabled === "boolean") hudEnabled = resp.hudEnabled;
         if (resp?.state) renderStateOverlay(resp.state);
       });
+    } else {
+      renderStateOverlay(null);
     }
   }
 
   function checkAndCount() {
     const platform = detectPlatform(location.href);
     if (!platform) {
-      clearOverlay();
+      renderStateOverlay(null);
       return;
     }
 
     const now = Date.now();
     loadSeenForDate(localDateIso(now));
 
-    // Pastikan Floating HUD langsung tampil saat halaman TikTok/Shorts/Reels terbuka
-    if (!shadowRoot || !shadowRoot.getElementById("sp-hud")) {
+    if (hudEnabled && (!shadowRoot || (!shadowRoot.getElementById("sp-hud") && !shadowRoot.getElementById("sp-blocker")))) {
       renderStateOverlay(null);
     }
 
     const key = currentKey(platform);
     if (!key || key === lastVideoKey) return;
 
-    // Cek apakah video ini SUDAH PERNAH dilihat/discroll sebelumnya (bolak-balik)
     if (seenVideos.has(key)) {
       lastVideoKey = key;
       showDuplicateNotice();
       return;
     }
 
-    // Video pertama saat baru masuk halaman -> tandai sudah dilihat (belum menghitung scroll)
     if (seenVideos.size === 0) {
       rememberVideo(key);
       lastVideoKey = key;
@@ -550,7 +709,6 @@
       return;
     }
 
-    // Debounce 650 ms agar animasi scroll cepat tidak double-count
     if (lastCountAt > 0 && now - lastCountAt < COOLDOWN_MS) return;
 
     rememberVideo(key);
@@ -559,9 +717,29 @@
     sendScroll(platform);
   }
 
-  // Pantau perpindahan SPA & scroll video
-  window.addEventListener("wheel", () => setTimeout(checkAndCount, 260), { passive: true });
+  // Dengarkan broadcast instan dari Service Worker (Focus Mode, Domain Kustom, Toggle HUD)
+  if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.onMessage) {
+    chrome.runtime.onMessage.addListener((msg) => {
+      if (msg?.type === "STATE_PUSH") {
+        if (typeof msg.hudEnabled === "boolean") hudEnabled = msg.hudEnabled;
+        renderStateOverlay(msg.state || null);
+      }
+    });
+  }
+
+  // Saat tab kembali aktif, segarkan state terbaru agar situs kustom langsung terkunci jika Focus Mode aktif
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      requestInitialState();
+    }
+  });
+
+  // Pantau perpindahan SPA & scroll video (hanya aktif berat di platform short-form)
+  window.addEventListener("wheel", () => {
+    if (detectPlatform(location.href)) setTimeout(checkAndCount, 260);
+  }, { passive: true });
   window.addEventListener("keydown", (e) => {
+    if (!detectPlatform(location.href)) return;
     if (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "PageDown" || e.key === "PageUp") {
       setTimeout(checkAndCount, 260);
     }
@@ -578,9 +756,9 @@
   }, 750);
 
   setTimeout(() => {
+    requestInitialState();
     if (detectPlatform(location.href)) {
-      requestInitialState();
       checkAndCount();
     }
-  }, 350);
+  }, 300);
 })();

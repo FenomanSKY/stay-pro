@@ -1,4 +1,4 @@
-// [Diubah oleh Gemini - 2026-12-06] Service Worker MV3 Stay Pro — antrean offline + fallback counter harian + sinkron loopback 127.0.0.1:47821
+// [Diubah oleh Gemini - 2026-12-07] Service Worker MV3 Stay Pro v0.2 — jembatan 2-arah (scroll, focus, claim-activity, HUD toggle, broadcast instan, & antrean offline)
 import { mergeOfflineQueue, toUtcBucketHour } from "./detector.mjs";
 
 const DEFAULT_PORT = 47821;
@@ -20,6 +20,7 @@ async function getConfig() {
     "lastState",
     "localFallbackDate",
     "localFallbackCount",
+    "hudEnabled",
   ]);
   const today = todayLocalIso();
   const fallbackCount =
@@ -31,6 +32,7 @@ async function getConfig() {
     lastState: data.lastState || null,
     today,
     fallbackCount,
+    hudEnabled: data.hudEnabled !== false,
   };
 }
 
@@ -45,8 +47,20 @@ function buildFallbackState(cfg, nextCount) {
     daily_limit: limit,
     windows_scroll: Math.max(0, total - androidScroll),
     android_scroll: androidScroll,
+    tiktok_scroll: Number(cfg.lastState?.tiktok_scroll || 0),
+    yt_shorts_scroll: Number(cfg.lastState?.yt_shorts_scroll || 0),
+    ig_reels_scroll: Number(cfg.lastState?.ig_reels_scroll || 0),
     focus_mode_active: Boolean(cfg.lastState?.focus_mode_active),
+    focus_remaining_sec: Number(cfg.lastState?.focus_remaining_sec || 0),
     alert_level: cfg.lastState?.focus_mode_active ? "blocked" : alertLevel,
+    mascot_state: cfg.lastState?.mascot_state || "mascot_normal",
+    rpg_level: Number(cfg.lastState?.rpg_level || 1),
+    rpg_title: cfg.lastState?.rpg_title || "Novice",
+    daily_exp_earned: Number(cfg.lastState?.daily_exp_earned || 0),
+    daily_exp_target: Number(cfg.lastState?.daily_exp_target || 100),
+    custom_blocked_domains: Array.isArray(cfg.lastState?.custom_blocked_domains)
+      ? cfg.lastState.custom_blocked_domains
+      : [],
     suggested_activity: cfg.lastState?.suggested_activity || null,
     offline_local: true,
   };
@@ -54,15 +68,40 @@ function buildFallbackState(cfg, nextCount) {
 
 function updateBadge(state) {
   if (!state) return;
-  const text = state.today_total_scroll > 0 ? String(state.today_total_scroll) : "";
+  const text = state.focus_mode_active
+    ? "FOK"
+    : state.today_total_scroll > 0
+      ? String(state.today_total_scroll)
+      : "";
   chrome.action.setBadgeText({ text });
-  const color =
-    state.alert_level === "blocked"
+  const color = state.focus_mode_active
+    ? "#E86A24"
+    : state.alert_level === "blocked"
       ? "#EF4444"
       : state.alert_level === "warn_80"
-        ? "#F59E0B"
-        : "#22C55E";
+        ? "#EAB308"
+        : "#4CC38A";
   chrome.action.setBadgeBackgroundColor({ color });
+}
+
+async function broadcastStateToTabs(state, hudEnabled) {
+  try {
+    const tabs = await chrome.tabs.query({ url: ["http://*/*", "https://*/*"] });
+    for (const tab of tabs) {
+      if (typeof tab.id !== "number") continue;
+      chrome.tabs
+        .sendMessage(tab.id, {
+          type: "STATE_PUSH",
+          state,
+          hudEnabled,
+        })
+        .catch(() => {
+          // Abaikan tab tanpa content script aktif (mis. halaman baru/ekstensi)
+        });
+    }
+  } catch {
+    // Abaikan jika izin tabs belum tersedia
+  }
 }
 
 async function postToDesktop(port, token, path, bodyObj) {
@@ -83,7 +122,9 @@ async function postToDesktop(port, token, path, bodyObj) {
 
 async function flushQueue() {
   const cfg = await getConfig();
-  if (!cfg.localToken || cfg.offlineQueue.length === 0) return cfg.lastState;
+  if (!cfg.localToken || cfg.offlineQueue.length === 0) {
+    return { state: cfg.lastState, remainingCount: cfg.offlineQueue.length };
+  }
 
   const remaining = [];
   let latestState = cfg.lastState;
@@ -96,7 +137,7 @@ async function flushQueue() {
   }
   await chrome.storage.local.set({ offlineQueue: remaining, lastState: latestState });
   if (latestState) updateBadge(latestState);
-  return latestState;
+  return { state: latestState, remainingCount: remaining.length };
 }
 
 async function handleScrollEvent(payload) {
@@ -120,7 +161,13 @@ async function handleScrollEvent(payload) {
       lastState: fallbackState,
     });
     updateBadge(fallbackState);
-    return { connected: false, needs_pairing: true, state: fallbackState };
+    return {
+      connected: false,
+      needs_pairing: true,
+      state: fallbackState,
+      hudEnabled: cfg.hudEnabled,
+      offlineQueueCount: nextQueue.length,
+    };
   }
 
   try {
@@ -133,7 +180,15 @@ async function handleScrollEvent(payload) {
       localFallbackCount: Math.max(nextLocalCount, Number(state.today_total_scroll || 0)),
     });
     updateBadge(state);
-    return { connected: true, state };
+    if (state.alert_level === "blocked") {
+      void broadcastStateToTabs(state, cfg.hudEnabled);
+    }
+    return {
+      connected: true,
+      state,
+      hudEnabled: cfg.hudEnabled,
+      offlineQueueCount: 0,
+    };
   } catch {
     const nextQueue = mergeOfflineQueue(cfg.offlineQueue, event);
     const fallbackState = buildFallbackState(cfg, nextLocalCount);
@@ -145,18 +200,29 @@ async function handleScrollEvent(payload) {
       lastState: fallbackState,
     });
     updateBadge(fallbackState);
-    return { connected: false, state: fallbackState };
+    return {
+      connected: false,
+      state: fallbackState,
+      hudEnabled: cfg.hudEnabled,
+      offlineQueueCount: nextQueue.length,
+    };
   }
 }
 
-async function fetchLiveState() {
+async function fetchLiveState(shouldBroadcast = false) {
   const cfg = await getConfig();
   if (!cfg.localToken) {
     const fallbackState = buildFallbackState(cfg, cfg.fallbackCount);
-    return { connected: false, needs_pairing: true, state: fallbackState };
+    return {
+      connected: false,
+      needs_pairing: true,
+      state: fallbackState,
+      hudEnabled: cfg.hudEnabled,
+      offlineQueueCount: cfg.offlineQueue.length,
+    };
   }
   try {
-    await flushQueue();
+    const flushed = await flushQueue();
     const state = await postToDesktop(cfg.port, cfg.localToken, "/v1/state", null);
     await chrome.storage.local.set({
       lastState: state,
@@ -165,12 +231,112 @@ async function fetchLiveState() {
       localFallbackCount: Math.max(cfg.fallbackCount, Number(state.today_total_scroll || 0)),
     });
     updateBadge(state);
-    return { connected: true, state };
+    if (shouldBroadcast) {
+      void broadcastStateToTabs(state, cfg.hudEnabled);
+    }
+    return {
+      connected: true,
+      state,
+      hudEnabled: cfg.hudEnabled,
+      offlineQueueCount: flushed.remainingCount,
+    };
   } catch {
     const fallbackState = buildFallbackState(cfg, cfg.fallbackCount);
     await chrome.storage.local.set({ desktopOnline: false, lastState: fallbackState });
-    return { connected: false, state: fallbackState };
+    return {
+      connected: false,
+      state: fallbackState,
+      hudEnabled: cfg.hudEnabled,
+      offlineQueueCount: cfg.offlineQueue.length,
+    };
   }
+}
+
+async function handleFocusControl(action, minutes) {
+  const cfg = await getConfig();
+  if (!cfg.localToken) {
+    return {
+      ok: false,
+      connected: false,
+      needs_pairing: true,
+      error: "Pasangkan token lokal dari Stay Pro Desktop terlebih dahulu.",
+      state: buildFallbackState(cfg, cfg.fallbackCount),
+      hudEnabled: cfg.hudEnabled,
+      offlineQueueCount: cfg.offlineQueue.length,
+    };
+  }
+  try {
+    const state = await postToDesktop(cfg.port, cfg.localToken, "/v1/focus", {
+      action,
+      ...(typeof minutes === "number" ? { minutes } : {}),
+    });
+    await chrome.storage.local.set({ lastState: state, desktopOnline: true });
+    updateBadge(state);
+    void broadcastStateToTabs(state, cfg.hudEnabled);
+    return {
+      ok: true,
+      connected: true,
+      state,
+      hudEnabled: cfg.hudEnabled,
+      offlineQueueCount: cfg.offlineQueue.length,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      connected: false,
+      error: `Desktop tidak terjangkau (${String(err?.message || err)}).`,
+      state: buildFallbackState(cfg, cfg.fallbackCount),
+      hudEnabled: cfg.hudEnabled,
+      offlineQueueCount: cfg.offlineQueue.length,
+    };
+  }
+}
+
+async function handleClaimActivity(id) {
+  const cfg = await getConfig();
+  if (!cfg.localToken) {
+    return {
+      ok: false,
+      connected: false,
+      error: "Pasangkan token lokal terlebih dahulu untuk klaim XP.",
+    };
+  }
+  try {
+    const resp = await postToDesktop(cfg.port, cfg.localToken, "/v1/claim-activity", { id });
+    if (resp?.state) {
+      await chrome.storage.local.set({ lastState: resp.state, desktopOnline: true });
+      updateBadge(resp.state);
+      void broadcastStateToTabs(resp.state, cfg.hudEnabled);
+    }
+    return {
+      ok: true,
+      connected: true,
+      xp: resp?.xp || null,
+      state: resp?.state || cfg.lastState,
+      hudEnabled: cfg.hudEnabled,
+      offlineQueueCount: cfg.offlineQueue.length,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      connected: false,
+      error: `Gagal klaim aktivitas (${String(err?.message || err)}).`,
+    };
+  }
+}
+
+async function handleSetHudEnabled(enabled) {
+  const next = Boolean(enabled);
+  await chrome.storage.local.set({ hudEnabled: next });
+  const cfg = await getConfig();
+  const st = cfg.lastState || buildFallbackState(cfg, cfg.fallbackCount);
+  void broadcastStateToTabs(st, next);
+  return {
+    ok: true,
+    hudEnabled: next,
+    state: st,
+    offlineQueueCount: cfg.offlineQueue.length,
+  };
 }
 
 chrome.runtime.onInstalled.addListener(() => {
@@ -179,7 +345,7 @@ chrome.runtime.onInstalled.addListener(() => {
 
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === "staypro-flush") {
-    void fetchLiveState();
+    void fetchLiveState(true);
   }
 });
 
@@ -189,7 +355,11 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     return true;
   }
   if (msg?.type === "GET_STATE") {
-    void fetchLiveState().then(sendResponse);
+    void fetchLiveState(false).then(sendResponse);
+    return true;
+  }
+  if (msg?.type === "SYNC_NOW") {
+    void fetchLiveState(true).then(sendResponse);
     return true;
   }
   if (msg?.type === "SAVE_PAIRING") {
@@ -198,8 +368,24 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
         localToken: String(msg.localToken || "").trim(),
         loopbackPort: Number(msg.port || DEFAULT_PORT),
       })
-      .then(() => fetchLiveState())
+      .then(() => fetchLiveState(true))
       .then(sendResponse);
+    return true;
+  }
+  if (msg?.type === "START_FOCUS") {
+    void handleFocusControl("start", Number(msg.minutes || 25)).then(sendResponse);
+    return true;
+  }
+  if (msg?.type === "FINISH_FOCUS") {
+    void handleFocusControl(msg.completed ? "finish" : "cancel", undefined).then(sendResponse);
+    return true;
+  }
+  if (msg?.type === "CLAIM_ACTIVITY") {
+    void handleClaimActivity(String(msg.id || "")).then(sendResponse);
+    return true;
+  }
+  if (msg?.type === "SET_HUD_ENABLED") {
+    void handleSetHudEnabled(msg.enabled).then(sendResponse);
     return true;
   }
   return false;

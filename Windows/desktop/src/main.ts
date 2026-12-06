@@ -1,4 +1,4 @@
-// [Diubah oleh Gemini - 2026-12-06] Controller Stay Pro Desktop v1.5 (Guided First-Run Onboarding, Auto-Detect Google OAuth JSON, Backup/Restore JSON, & MMORPG Quest)
+// [Diubah oleh Gemini - 2026-12-07] Controller Stay Pro Desktop v1.6 (Situs Distraksi Kustom, Live Extension Heartbeat, Guided Onboarding, & MMORPG Quest)
 import "./styles.css";
 import { api } from "./api";
 import { renderApp, type TabId } from "./ui";
@@ -283,6 +283,20 @@ function bindEvents() {
         } else if (action === "copy-token" && btn.dataset.token) {
           await navigator.clipboard.writeText(btn.dataset.token);
           showToast("Token lokal disalin");
+        } else if (action === "open-extension-folder") {
+          const folder = await api.openExtensionFolder();
+          showToast(`Folder ekstensi dibuka: ${folder}`);
+        } else if (action === "add-preset-domain" && btn.dataset.domain && state) {
+          const next = [...state.settings.custom_blocked_domains, btn.dataset.domain];
+          state = await api.updateCustomBlockedDomains(next);
+          draw();
+          showToast(`Domain ${btn.dataset.domain} ditambahkan ke daftar blokir`);
+        } else if (action === "remove-domain" && btn.dataset.domain && state) {
+          const dom = btn.dataset.domain;
+          const next = state.settings.custom_blocked_domains.filter((d) => d !== dom);
+          state = await api.updateCustomBlockedDomains(next);
+          draw();
+          showToast(`Domain ${dom} dihapus dari daftar blokir`);
         } else if (action === "sync-now") {
           const report = await api.triggerSync();
           await refresh(false);
@@ -476,6 +490,31 @@ function bindEvents() {
       );
       draw();
       showToast("Target harian & pengaturan disimpan");
+    };
+  }
+
+  const domainForm = root.querySelector<HTMLFormElement>("#add-domain-form");
+  if (domainForm) {
+    domainForm.onsubmit = async (e) => {
+      e.preventDefault();
+      const inp = root.querySelector<HTMLInputElement>("#custom-domain-input");
+      if (!inp || !state) return;
+      const rawItems = inp.value
+        .split(/[,\s]+/)
+        .map((x) => x.trim())
+        .filter(Boolean);
+      if (rawItems.length === 0) return;
+      const beforeLen = state.settings.custom_blocked_domains.length;
+      state = await api.updateCustomBlockedDomains([
+        ...state.settings.custom_blocked_domains,
+        ...rawItems,
+      ]);
+      draw();
+      if (state.settings.custom_blocked_domains.length > beforeLen) {
+        showToast("Situs distraksi kustom diperbarui");
+      } else {
+        showToast("Format domain tidak valid atau sudah ada (contoh: x.com)");
+      }
     };
   }
 

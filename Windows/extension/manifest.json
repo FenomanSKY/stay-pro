@@ -1,14 +1,14 @@
 {
   "manifest_version": 3,
   "name": "Stay Pro — Anti-Doomscrolling Sensor",
-  "version": "0.1.0",
-  "description": "Menghitung scroll TikTok, YouTube Shorts, dan Instagram Reels lalu menyinkronkannya ke Stay Pro Desktop & Android.",
+  "version": "0.2.0",
+  "description": "Menghitung scroll per video unik TikTok, YouTube Shorts, dan Instagram Reels, menampilkan Floating HUD, mengunci situs distraksi kustom saat Focus Mode, serta sinkron 2 arah ke Stay Pro Desktop.",
   "icons": {
     "16": "icons/icon-16.png",
     "48": "icons/icon-48.png",
     "128": "icons/icon-128.png"
   },
-  "permissions": ["storage", "alarms"],
+  "permissions": ["storage", "alarms", "tabs"],
   "host_permissions": ["http://127.0.0.1:47821/*"],
   "background": {
     "service_worker": "src/background.js",
@@ -24,14 +24,7 @@
   },
   "content_scripts": [
     {
-      "matches": [
-        "https://www.youtube.com/*",
-        "https://m.youtube.com/*",
-        "https://www.tiktok.com/*",
-        "https://m.tiktok.com/*",
-        "https://tiktok.com/*",
-        "https://www.instagram.com/*"
-      ],
+      "matches": ["https://*/*", "http://*/*"],
       "js": ["src/content.js"],
       "run_at": "document_idle"
     }
@@ -39,14 +32,7 @@
   "web_accessible_resources": [
     {
       "resources": ["mascot/sora/*.svg"],
-      "matches": [
-        "https://www.youtube.com/*",
-        "https://m.youtube.com/*",
-        "https://www.tiktok.com/*",
-        "https://m.tiktok.com/*",
-        "https://tiktok.com/*",
-        "https://www.instagram.com/*"
-      ]
+      "matches": ["https://*/*", "http://*/*"]
     }
   ]
 }

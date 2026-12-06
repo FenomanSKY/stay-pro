@@ -1,4 +1,4 @@
-// [Diubah oleh Gemini - 2026-12-06] Jembatan IPC Tauri 2 + mock state MMORPG (Quest Rank E-S, EXP, Level, Daily Target, Kalender) untuk QA browser
+// [Diubah oleh Gemini - 2026-12-07] Jembatan IPC Tauri 2 + mock state MMORPG, Situs Distraksi Kustom, & Status Extension untuk QA browser
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import {
@@ -221,6 +221,9 @@ const mockState: DashboardPayload = {
     gdrive_embedded_client: false,
     onboarding_completed: true,
     last_sync_at: null,
+    custom_blocked_domains: ["x.com", "reddit.com"],
+    extension_connected: true,
+    extension_last_seen_at: new Date().toISOString(),
   },
 };
 
@@ -299,10 +302,16 @@ function recomputeMock(justCompleted = false): DashboardPayload {
   else if (ev.frozen_days === 0 && ratio >= 0.8 && ratio < 1.0) mascot = "mascot_bosan";
   mockState.mascot_state = mascot;
 
+  const scrollExceeded =
+    mockState.settings.daily_scroll_limit > 0 &&
+    mockState.scroll.total > mockState.settings.daily_scroll_limit;
+
   const microcopyMap: Record<MascotState, string> = {
     mascot_normal: "Belum ada scroll tercatat hari ini. Mulai dengan satu quest utama",
     mascot_berapi: `Hari produktif penuh. Streak hari ke-${ev.streak_count} menyala stabil`,
-    mascot_api_sedang: "Batas scroll terjaga. Selesaikan quest hari ini untuk status Berapi-api",
+    mascot_api_sedang: scrollExceeded
+      ? "Batas scroll hari ini terlampaui, namun quest yang selesai menahan api tetap menyala."
+      : "Batas scroll terjaga. Selesaikan quest hari ini untuk status Berapi-api",
     mascot_selesai: "Quest selesai. EXP harian terus bertambah",
     mascot_focus: "Mode Fokus aktif. Sora menahan TikTok, Shorts, dan Reels sampai sesi selesai",
     mascot_frozen_1: `Hari beku 1/3. Raih Berapi-api untuk mencairkan streak ke-${ev.streak_count}`,
@@ -634,6 +643,31 @@ export const api = {
     }
     mockState.settings.daily_exp_target = clampedTarget;
     return recomputeMock(false);
+  },
+
+  async updateCustomBlockedDomains(domains: string[]): Promise<DashboardPayload> {
+    if (isTauriRuntime()) {
+      return invoke<DashboardPayload>("update_custom_blocked_domains", { domains });
+    }
+    const clean: string[] = [];
+    for (const raw of domains) {
+      let s = raw.trim().toLowerCase().replace(/^[a-z][a-z0-9+.-]*:\/\//, "");
+      s = (s.split(/[/?#]/)[0] || "").split(":")[0] || "";
+      s = s.replace(/^\.+|\.+$/g, "").replace(/^www\./, "");
+      if (s && s.includes(".") && /^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(s) && !clean.includes(s)) {
+        clean.push(s);
+      }
+      if (clean.length >= 30) break;
+    }
+    mockState.settings.custom_blocked_domains = clean;
+    return recomputeMock(false);
+  },
+
+  async openExtensionFolder(): Promise<string> {
+    if (isTauriRuntime()) {
+      return invoke<string>("open_extension_folder");
+    }
+    return "Windows/extension";
   },
 
   async saveGoogleOauthConfig(clientId: string, clientSecret: string): Promise<void> {

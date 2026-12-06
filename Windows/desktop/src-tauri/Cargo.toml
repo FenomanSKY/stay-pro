@@ -1,7 +1,7 @@
-# [Diubah oleh Gemini - 2026-12-06] Manifest Cargo crate Stay Pro Desktop (Tauri 2 + Rust + SQLite + Supabase Sync)
+# [Diubah oleh Gemini - 2026-12-07] Manifest Cargo crate Stay Pro Desktop v1.2.0 (Tauri 2 + Rust + SQLite + Google Drive Sync + Loopback 2-Arah)
 [package]
 name = "stay-pro"
-version = "0.1.0"
+version = "1.2.0"
 edition = "2021"
 default-run = "stay-pro"
 description = "Stay Pro — Aplikasi desktop anti-doomscrolling & produktivitas open-source (Tauri 2 + Rust)"

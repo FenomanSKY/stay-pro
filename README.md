@@ -15,6 +15,8 @@
   Muncul otomatis saat membuka **TikTok** (aplikasi native maupun website), **YouTube Shorts**, dan **Instagram Reels**. Menampilkan jumlah scroll harian vs kuota, jumlah video unik sesi, *progress bar* warna adaptif (hijau → kuning 80% → merah batas tercapai), tombol *minimize* (`−`/`+`) ke pil mungil, dan bisa digeser.
 - **Hitung Per Video Unik (Anti Bolak-Balik):**
   Setiap video diidentifikasi secara unik per hari. Jika Anda scroll bolak-balik ke video yang sudah pernah ditonton, hitungan **tidak bertambah (`+0`)** dan overlay menampilkan lencana **`Video sama · tidak dihitung (+0)`**.
+- **Situs Distraksi Kustom & Kontrol Focus Mode 2-Arah (Windows Desktop ↔ Browser Extension):**
+  Tambahkan domain pengganggu sendiri (`x.com`, `reddit.com`, `facebook.com`, `twitch.tv`, dll.) dari tab **Koneksi** Desktop — otomatis terkunci instan di seluruh tab browser saat **Mode Fokus** aktif atau kuota scroll habis. Popup Extension *Warm Graphite* memungkinkan mulai/akhiri Focus Mode, menyembunyikan/menampilkan Floating HUD seketika, serta klaim **Aktivitas Pengganti (`+XX XP`)** langsung dari browser atau layar pemblokir Sora.
 - **Peringatan 80%, Focus Mode, & Layar Pemblokir Penuh:**
   Menahan akses feed pengganggu saat batas harian habis atau Focus Mode aktif, sambil menampilkan **Maskot Sora** (10 ekspresi) dan **Aktivitas Pengganti berhadiah XP**.
 - **Sistem MMORPG Quest (Rank E–S), Daily EXP Bar, & Level Sora:**
@@ -29,15 +31,16 @@
 ## Unduh & Pasang
 
 ### Android (`Stay Pro.apk`)
-1. Unduh **`Stay-Pro-v1.1.0-android.apk`** dari halaman [Releases](https://github.com/FenomanSKY/stay-pro/releases/latest) langsung di HP Android Anda (minimal Android 8.0 / API 26).
+1. Unduh **`Stay-Pro-v1.2.0-android.apk`** dari halaman [Releases](https://github.com/FenomanSKY/stay-pro/releases/latest) langsung di HP Android Anda (minimal Android 8.0 / API 26).
 2. Pasang APK (izinkan *Install unknown apps* bila diminta).
 3. Buka **Stay Pro** → login 1-klik Google Drive (atau *Lanjut Mode Lokal*) → aktifkan **Stay Pro — Sensor Anti-Doomscrolling** di Pengaturan Aksesibilitas agar overlay & penghitung scroll TikTok/Shorts/Reels berjalan otomatis.
 
 Panduan lengkap & build dari sumber: [`Android/README.md`](./Android/README.md)
 
 ### Windows (`Stay Pro.exe` + Browser Extension MV3)
-1. Unduh biner desktop **`Stay Pro.exe`** (Tauri 2 native) dan ekstensi browser **`Windows/extension/`** (Chrome / Edge / Brave — *Developer mode* → *Load unpacked*).
-2. Jalankan **Stay Pro Desktop**, salin **Token Lokal** di tab **Koneksi**, lalu tempel di popup ekstensi browser.
+1. Unduh **`Stay-Pro-v1.2.0-windows.exe`** (aplikasi Desktop native Tauri 2) dan **`Stay-Pro-v1.2.0-extension.zip`** dari halaman [Releases](https://github.com/FenomanSKY/stay-pro/releases/latest).
+2. Ekstrak **`Stay-Pro-v1.2.0-extension.zip`**, buka `chrome://extensions` (Chrome / Edge / Brave), aktifkan **Developer mode**, klik **Load unpacked**, lalu pilih folder hasil ekstrak.
+3. Jalankan **`Stay-Pro-v1.2.0-windows.exe`**, salin **Token Lokal** di tab **Koneksi**, lalu tempel pada popup ekstensi browser. Status **Ekstensi aktif** akan menyala otomatis.
 
 Panduan lengkap & pengujian: [`Windows/README.md`](./Windows/README.md)
 

@@ -1,11 +1,14 @@
-// [Diubah oleh Gemini - 2026-12-06] Unit test detector URL, debounce 650 ms, & antrean offline Extension Stay Pro
+// [Diubah oleh Gemini - 2026-12-07] Unit test detector URL, domain distraksi kustom, debounce 650 ms, & antrean offline Extension Stay Pro
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
   detectPlatformFromUrl,
   extractVideoKey,
+  matchCustomBlockedDomain,
   mergeOfflineQueue,
+  normalizeDomain,
   ScrollDebouncer,
+  shouldBlockPage,
 } from "../src/detector.mjs";
 
 test("detectPlatformFromUrl membedakan Shorts/Reels/TikTok (termasuk m.tiktok & root tiktok) dari halaman reguler", () => {
@@ -87,4 +90,57 @@ test("mergeOfflineQueue menggabungkan bucket platform + jam yang sama tanpa dupl
   assert.equal(q[0].delta_scroll, 3);
   assert.equal(q[0].delta_sec, 30);
   assert.equal(extractVideoKey("https://www.youtube.com/shorts/xyz99"), "yt:xyz99");
+});
+
+test("normalizeDomain & matchCustomBlockedDomain membersihkan URL dan cocok dengan subdomain", () => {
+  assert.equal(normalizeDomain("https://www.Reddit.com/r/all?sort=top"), "reddit.com");
+  assert.equal(normalizeDomain("  X.COM/home "), "x.com");
+  assert.equal(normalizeDomain("localhost:3000"), null);
+  assert.equal(normalizeDomain("tidak valid"), null);
+
+  const blocked = ["x.com", "reddit.com", "twitch.tv"];
+  assert.equal(matchCustomBlockedDomain("https://old.reddit.com/r/programming", blocked), "reddit.com");
+  assert.equal(matchCustomBlockedDomain("https://x.com/explore", blocked), "x.com");
+  assert.equal(matchCustomBlockedDomain("https://notx.com/feed", blocked), null);
+  assert.equal(matchCustomBlockedDomain("https://docs.github.com/en", blocked), null);
+});
+
+test("shouldBlockPage memblokir situs distraksi kustom saat Focus Mode atau kuota habis saja", () => {
+  const custom = ["x.com", "reddit.com"];
+  // Belum fokus & belum blocked -> situs kustom dibiarkan normal
+  assert.deepEqual(
+    shouldBlockPage(null, "https://x.com/home", {
+      focus_mode_active: false,
+      alert_level: "none",
+      custom_blocked_domains: custom,
+    }),
+    { blocked: false, reason: null, matchedDomain: null }
+  );
+  // Focus Mode aktif -> x.com langsung diblokir
+  assert.deepEqual(
+    shouldBlockPage(null, "https://www.x.com/home", {
+      focus_mode_active: true,
+      alert_level: "blocked",
+      custom_blocked_domains: custom,
+    }),
+    { blocked: true, reason: "custom_focus", matchedDomain: "x.com" }
+  );
+  // Kuota harian habis -> old.reddit.com ikut diblokir
+  assert.deepEqual(
+    shouldBlockPage(null, "https://old.reddit.com/r/indonesiabisa", {
+      focus_mode_active: false,
+      alert_level: "blocked",
+      custom_blocked_domains: custom,
+    }),
+    { blocked: true, reason: "custom_limit", matchedDomain: "reddit.com" }
+  );
+  // Platform short-form saat kuota habis -> alasan feed_limit
+  assert.deepEqual(
+    shouldBlockPage("tiktok", "https://www.tiktok.com/foryou", {
+      focus_mode_active: false,
+      alert_level: "blocked",
+      custom_blocked_domains: custom,
+    }),
+    { blocked: true, reason: "feed_limit", matchedDomain: null }
+  );
 });

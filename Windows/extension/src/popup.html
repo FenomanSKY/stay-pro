@@ -1,4 +1,4 @@
-<!-- [Diubah oleh Gemini - 2026-12-06] Popup pairing & status Extension Stay Pro MV3 -->
+<!-- [Diubah oleh Gemini - 2026-12-07] Popup kontrol cepat Extension Stay Pro MV3 v0.2 (Warm Graphite, Focus Mode 2-arah, Toggle HUD, Klaim XP, & Pairing) -->
 <!doctype html>
 <html lang="id">
   <head>
@@ -9,24 +9,96 @@
   <body>
     <div class="wrap">
       <header class="head">
-        <img src="../mascot/sora/sora-normal.svg" id="sora-img" alt="Sora" />
-        <div>
-          <h1>Stay Pro Sensor</h1>
-          <div id="conn-badge" class="badge">Memeriksa Desktop...</div>
+        <div class="sora-frame">
+          <img src="../mascot/sora/sora-normal.svg" id="sora-img" alt="Sora" />
+        </div>
+        <div class="head-meta">
+          <div class="head-top">
+            <h1>Stay Pro</h1>
+            <span class="rpg-pill" id="rpg-pill">Lv. 1 · 0/100 XP</span>
+          </div>
+          <div class="conn-row">
+            <span class="conn-dot" id="conn-dot"></span>
+            <span id="conn-badge" class="badge">Memeriksa Desktop...</span>
+          </div>
         </div>
       </header>
 
-      <section class="stats">
-        <div class="stat-num" id="scroll-count">-- / --</div>
+      <section class="card stats-card">
+        <div class="card-top">
+          <span class="label">Kuota scroll harian</span>
+          <span class="status-tag" id="alert-tag">Aman</span>
+        </div>
+        <div class="stat-main">
+          <span class="stat-num" id="scroll-count">-- / --</span>
+          <span class="stat-unit">scroll</span>
+        </div>
+        <div class="quota-track">
+          <div class="quota-fill" id="quota-fill"></div>
+          <span class="quota-tick" aria-hidden="true"></span>
+        </div>
         <div class="stat-sub" id="scroll-split">Windows -- · Android --</div>
+        <div class="plat-row" id="plat-row">
+          <span>TikTok <strong id="plat-tt">0</strong></span>
+          <span>Shorts <strong id="plat-yt">0</strong></span>
+          <span>Reels <strong id="plat-ig">0</strong></span>
+        </div>
       </section>
 
-      <form id="pair-form" class="pair">
-        <label for="token-input">Token Lokal (salin dari Stay Pro Desktop)</label>
-        <input id="token-input" type="password" placeholder="Tempel token 32 karakter..." required />
-        <button type="submit">Hubungkan ke Desktop</button>
-      </form>
-      <div id="msg" class="msg"></div>
+      <section class="card focus-card">
+        <div class="card-top">
+          <span class="label">Mode Fokus Browser</span>
+          <span class="mono-dim" id="focus-timer-badge">Siaga</span>
+        </div>
+        <div id="focus-idle-controls" class="btn-grid">
+          <button type="button" class="btn btn-accent" id="btn-focus-15">Fokus 15 mnt</button>
+          <button type="button" class="btn btn-accent" id="btn-focus-25">Fokus 25 mnt</button>
+        </div>
+        <div id="focus-active-controls" class="btn-grid hidden">
+          <button type="button" class="btn btn-positive" id="btn-focus-finish">Selesai (+XP)</button>
+          <button type="button" class="btn btn-subtle" id="btn-focus-cancel">Batalkan</button>
+        </div>
+      </section>
+
+      <section class="card quick-row">
+        <label class="toggle-row" for="hud-toggle">
+          <div>
+            <div class="toggle-title">Floating Counter HUD</div>
+            <div class="toggle-sub">Tampil saat buka TikTok / Shorts / Reels</div>
+          </div>
+          <input type="checkbox" id="hud-toggle" checked />
+        </label>
+        <div class="divider"></div>
+        <div class="sync-row">
+          <span class="toggle-sub" id="queue-info">Antrean offline: 0</span>
+          <button type="button" class="btn btn-sm" id="btn-sync">Sync sekarang</button>
+        </div>
+      </section>
+
+      <section class="card sug-card hidden" id="sug-card">
+        <div class="card-top">
+          <span class="label">Side-quest pengganti</span>
+          <span class="xp-pill" id="sug-xp">+15 XP</span>
+        </div>
+        <div class="sug-title" id="sug-title">Peregangan ringan 5 menit</div>
+        <button type="button" class="btn btn-subtle btn-full" id="btn-claim-sug">Klaim aktivitas (+XP)</button>
+      </section>
+
+      <div class="domains-strip hidden" id="domains-strip">
+        <span class="label">Situs dikunci saat Fokus:</span>
+        <div class="domains-chips" id="domains-chips"></div>
+      </div>
+
+      <details class="pair-details" id="pair-details" open>
+        <summary>Pairing Desktop (:47821)</summary>
+        <form id="pair-form" class="pair">
+          <label for="token-input">Token lokal (salin dari tab Koneksi Desktop)</label>
+          <input id="token-input" type="password" placeholder="Tempel token 32 karakter..." required />
+          <button type="submit" class="btn btn-accent btn-full">Hubungkan ke Desktop</button>
+        </form>
+      </details>
+
+      <div id="msg" class="msg" role="status"></div>
     </div>
     <script type="module" src="popup.js"></script>
   </body>

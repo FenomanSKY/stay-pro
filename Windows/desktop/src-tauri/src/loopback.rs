@@ -1,6 +1,6 @@
-// [Diubah oleh Gemini - 2026-12-06] Jembatan HTTP loopback lokal (127.0.0.1:47821) untuk Browser Extension MV3
-use crate::db::Database;
-use serde::Deserialize;
+// [Diubah oleh Gemini - 2026-12-07] Jembatan HTTP loopback lokal (127.0.0.1:47821) 2-arah untuk Browser Extension MV3 (state, scroll, focus, claim-activity)
+use crate::db::{Database, ExtensionStateResponse, XpActionResult};
+use serde::{Deserialize, Serialize};
 use std::sync::{Arc, Mutex};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
@@ -16,6 +16,23 @@ struct ScrollEventRequest {
     #[serde(default)]
     delta_sec: u32,
     bucket_hour: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct FocusControlRequest {
+    action: String,
+    minutes: Option<u32>,
+}
+
+#[derive(Debug, Deserialize)]
+struct ClaimActivityRequest {
+    id: String,
+}
+
+#[derive(Debug, Serialize)]
+struct ClaimActivityResponse {
+    xp: XpActionResult,
+    state: ExtensionStateResponse,
 }
 
 fn default_delta() -> u32 {
@@ -121,7 +138,7 @@ async fn handle_connection(
             &mut stream,
             200,
             origin.as_deref(),
-            r#"{"ok":true,"app":"stay-pro","version":"0.1.0"}"#,
+            r#"{"ok":true,"app":"stay-pro","version":"1.2.0"}"#,
         )
         .await;
     }
@@ -135,6 +152,12 @@ async fn handle_connection(
     if expected_token.is_empty() || !constant_time_eq(provided.as_bytes(), expected_token.as_bytes()) {
         return write_json(&mut stream, 401, origin.as_deref(), r#"{"error":"unauthorized"}"#)
             .await;
+    }
+
+    // Catat heartbeat ekstensi pada setiap request terotentikasi agar Desktop tahu ekstensi hidup
+    {
+        let guard = db.lock().map_err(|_| "db lock".to_string())?;
+        guard.record_extension_heartbeat();
     }
 
     match (method, path) {
@@ -173,6 +196,95 @@ async fn handle_connection(
             }
             let json = serde_json::to_string(&payload).map_err(|e| format!("json: {e}"))?;
             write_json(&mut stream, 200, origin.as_deref(), &json).await
+        }
+        ("POST", "/v1/focus") => {
+            let req: FocusControlRequest = match serde_json::from_str(body.trim()) {
+                Ok(r) => r,
+                Err(_) => {
+                    return write_json(
+                        &mut stream,
+                        400,
+                        origin.as_deref(),
+                        r#"{"error":"invalid_json"}"#,
+                    )
+                    .await;
+                }
+            };
+            let outcome = {
+                let guard = db.lock().map_err(|_| "db lock".to_string())?;
+                match req.action.as_str() {
+                    "start" => {
+                        let mins = req.minutes.unwrap_or(25).clamp(1, 240);
+                        guard.start_focus(mins, None)?;
+                        Some(guard.get_extension_state()?)
+                    }
+                    "finish" => {
+                        guard.finish_focus(true)?;
+                        Some(guard.get_extension_state()?)
+                    }
+                    "cancel" => {
+                        guard.finish_focus(false)?;
+                        Some(guard.get_extension_state()?)
+                    }
+                    _ => None,
+                }
+            };
+            let Some(payload) = outcome else {
+                return write_json(
+                    &mut stream,
+                    400,
+                    origin.as_deref(),
+                    r#"{"error":"invalid_action"}"#,
+                )
+                .await;
+            };
+            if let Some(hook) = on_change {
+                hook();
+            }
+            let json = serde_json::to_string(&payload).map_err(|e| format!("json: {e}"))?;
+            write_json(&mut stream, 200, origin.as_deref(), &json).await
+        }
+        ("POST", "/v1/claim-activity") => {
+            let req: ClaimActivityRequest = match serde_json::from_str(body.trim()) {
+                Ok(r) => r,
+                Err(_) => {
+                    return write_json(
+                        &mut stream,
+                        400,
+                        origin.as_deref(),
+                        r#"{"error":"invalid_json"}"#,
+                    )
+                    .await;
+                }
+            };
+            let outcome = {
+                let guard = db.lock().map_err(|_| "db lock".to_string())?;
+                match guard.choose_suggestion(req.id.trim()) {
+                    Ok(xp) => Ok(ClaimActivityResponse {
+                        xp,
+                        state: guard.get_extension_state()?,
+                    }),
+                    Err(err) => Err(err),
+                }
+            };
+            match outcome {
+                Ok(resp) => {
+                    if let Some(hook) = on_change {
+                        hook();
+                    }
+                    let json = serde_json::to_string(&resp).map_err(|e| format!("json: {e}"))?;
+                    write_json(&mut stream, 200, origin.as_deref(), &json).await
+                }
+                Err(_) => {
+                    write_json(
+                        &mut stream,
+                        404,
+                        origin.as_deref(),
+                        r#"{"error":"activity_not_found"}"#,
+                    )
+                    .await
+                }
+            }
         }
         _ => write_json(&mut stream, 404, origin.as_deref(), r#"{"error":"not_found"}"#).await,
     }
@@ -263,6 +375,60 @@ mod tests {
         assert!(ok.starts_with("HTTP/1.1 200"));
         assert!(ok.contains(r#""today_total_scroll":5"#));
         assert!(ok.contains(r#""alert_level":"blocked""#));
+
+        handle.abort();
+    }
+
+    #[tokio::test]
+    async fn test_loopback_focus_control_claim_activity_and_heartbeat() {
+        let db = Arc::new(Mutex::new(Database::open_in_memory(0).unwrap()));
+        let token = db.lock().unwrap().local_token();
+        let first_sug_id = db.lock().unwrap().list_suggestions().unwrap()[0].id.clone();
+
+        let (port, handle) = start_loopback_server(Arc::clone(&db), 0, None).await.unwrap();
+
+        // 1. POST /v1/focus start 15 menit dari browser extension
+        let start_body = r#"{"action":"start","minutes":15}"#;
+        let start_resp = send_raw(
+            port,
+            &format!(
+                "POST /v1/focus HTTP/1.1\r\nHost: 127.0.0.1\r\nOrigin: chrome-extension://abcdef\r\nX-StayPro-Token: {token}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{start_body}",
+                start_body.len()
+            ),
+        )
+        .await;
+        assert!(start_resp.starts_with("HTTP/1.1 200"), "resp: {start_resp}");
+        assert!(start_resp.contains(r#""focus_mode_active":true"#));
+        assert!(start_resp.contains(r#""alert_level":"blocked""#));
+        assert!(db.lock().unwrap().public_settings().extension_connected);
+
+        // 2. POST /v1/claim-activity langsung dari layar pemblokir / popup extension
+        let claim_body = format!(r#"{{"id":"{first_sug_id}"}}"#);
+        let claim_resp = send_raw(
+            port,
+            &format!(
+                "POST /v1/claim-activity HTTP/1.1\r\nHost: 127.0.0.1\r\nOrigin: chrome-extension://abcdef\r\nX-StayPro-Token: {token}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{claim_body}",
+                claim_body.len()
+            ),
+        )
+        .await;
+        assert!(claim_resp.starts_with("HTTP/1.1 200"), "resp: {claim_resp}");
+        assert!(claim_resp.contains(r#""exp_delta":"#));
+        assert!(db.lock().unwrap().get_rpg_status().daily_activity_exp > 0);
+
+        // 3. POST /v1/focus finish dari popup extension -> memberi bonus XP fokus & nonaktifkan mode fokus
+        let finish_body = r#"{"action":"finish"}"#;
+        let finish_resp = send_raw(
+            port,
+            &format!(
+                "POST /v1/focus HTTP/1.1\r\nHost: 127.0.0.1\r\nOrigin: chrome-extension://abcdef\r\nX-StayPro-Token: {token}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{finish_body}",
+                finish_body.len()
+            ),
+        )
+        .await;
+        assert!(finish_resp.starts_with("HTTP/1.1 200"), "resp: {finish_resp}");
+        assert!(finish_resp.contains(r#""focus_mode_active":false"#));
+        assert!(db.lock().unwrap().get_rpg_status().daily_focus_exp > 0);
 
         handle.abort();
     }

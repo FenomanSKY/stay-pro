@@ -1,4 +1,4 @@
-// [Diubah oleh Gemini - 2026-12-06] Kontrak tipe bersama Stay Pro Desktop v1.3 (MMORPG Quest Rank, EXP, Level, & Daily Target)
+// [Diubah oleh Gemini - 2026-12-07] Kontrak tipe bersama Stay Pro Desktop v1.6 (MMORPG Quest Rank, Situs Distraksi Kustom, & Status Live Browser Extension)
 
 export type FlameLevel = "berapi_api" | "api_sedang" | "abu_gosong";
 export type StreakState = "active" | "frozen" | "thawed" | "reset";
@@ -186,6 +186,9 @@ export interface PublicSettings {
   gdrive_embedded_client: boolean;
   onboarding_completed: boolean;
   last_sync_at: string | null;
+  custom_blocked_domains: string[];
+  extension_connected: boolean;
+  extension_last_seen_at: string | null;
 }
 
 export interface GoogleAuthResult {

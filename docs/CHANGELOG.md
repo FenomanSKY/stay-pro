@@ -1,8 +1,39 @@
-<!-- [Diubah oleh Gemini - 2026-12-07] Menambahkan entri perbaikan Live QA Android + fitur Floating Live Scroll Counter Overlay anti bolak-balik Android & Windows -->
+<!-- [Diubah oleh Gemini - 2026-12-07] Menambahkan entri rilis GitHub publik + pengembangan Stay Pro Windows Desktop v1.2 & Browser Extension MV3 v0.2 -->
 
 # Changelog & Log Keputusan — Stay Pro
 
 Catat setiap perubahan penting, keputusan desain, dan kemajuan implementasi di sini (terbaru di paling atas).
+
+---
+
+## 2026-12-07 — Pengembangan Windows Desktop v1.2 & Browser Extension MV3 v0.2 + Rilis Publik GitHub (`FenomanSKY/stay-pro`) `[Gemini]`
+
+### 1. Pengembangan Aplikasi Desktop Windows (`Windows/desktop/`)
+- **Jembatan 2-Arah Loopback (`loopback.rs`, `db.rs`):**
+  - Menambahkan endpoint **`POST /v1/focus`** (`start` / `finish` / `cancel`) dan **`POST /v1/claim-activity`** (`{ id }`) sehingga Browser Extension dapat mengontrol Focus Mode serta mencatat klaim XP aktivitas pengganti secara *real-time* langsung ke SQLite Desktop dan memicu refresh UI otomatis.
+  - Memperkaya `ExtensionStateResponse` dengan rincian platform (`tiktok_scroll`, `yt_shorts_scroll`, `ig_reels_scroll`), `focus_remaining_sec`, level/EXP RPG harian (`rpg_level`, `rpg_title`, `daily_exp_earned`, `daily_exp_target`), serta `custom_blocked_domains`.
+  - Menambahkan pelacakan *heartbeat* koneksi Extension (`record_extension_heartbeat()`, `extension_connected` ≤ 120 dtk, `extension_last_seen_at`) yang tampil sebagai indikator hijau **Ekstensi aktif** di footer sidebar dan kartu Pairing tab **Koneksi**, lengkap dengan tombol **`Folder`** (`open_extension_folder`).
+- **Situs Distraksi Kustom (`db.rs`, `lib.rs`, `ui.ts`, `main.ts`, `styles.css`):**
+  - Menambahkan normalisasi domain aman (`normalize_domain`, maks 30 domain, deduplikasi) + IPC `update_custom_blocked_domains` + UI ringkas di tab **Koneksi** (form input, chip hapus `×`, dan preset 1-klik `x.com`, `reddit.com`, `facebook.com`, `twitch.tv`) tetap *fit 100vh* (`0` scroll luar di `1120×740`, `1440×860`, `1920×1040`).
+- **Konsistensi Perbaikan Microcopy `Api sedang` (`db.rs`, `api.ts`):**
+  - Menyamakan perilaku dengan Android v1.1: ketika `total_scroll > daily_scroll_limit` namun quest selesai menahan status `Api sedang`, microcopy Sora menjelaskan secara akurat bahwa batas scroll terlampaui.
+- **Pembersihan & Packaging Otomatis (`Windows/build-release.ps1`):**
+  - Menghapus berkas lama tidak terpakai `Windows/desktop/src-tauri/src/sync.rs` (bekas klien Supabase lama sebelum migrasi ke Google Drive `appDataFolder`) serta seluruh artefak build & QA sementara (~5 GB ruang disk dibebaskan).
+  - Memperbarui `Windows/build-release.ps1` agar otomatis menjalankan seluruh gerbang test (Extension + Desktop TS + Rust + `clippy -D warnings`), membangun `Stay Pro.exe`, dan mengemas **`Windows/dist/Stay-Pro-Extension.zip`** (22 berkas bersih tanpa folder `tests/`).
+
+### 2. Pengembangan Browser Extension MV3 v0.2 (`Windows/extension/`)
+- **Redesign Total Popup ke *Warm Graphite* (`popup.html`, `popup.css`, `popup.js`):**
+  - Selaras dengan Desktop & Android (`340px`, 0 scrollbar vertikal/horizontal): menampilkan Sora live + `Lv. X · XP`, kuota scroll + progress bar bertanda 80% + rincian `TikTok · Shorts · Reels`, **Kontrol Focus Mode cepat** (`Fokus 15 mnt` / `Fokus 25 mnt` → hitung mundur live + `Selesai (+XP)` / `Batalkan`), **Toggle Floating Counter HUD** (`Aktif / Sembunyi`), status antrean + `Sync sekarang`, kartu klaim cepat **Side-quest (+XX XP)**, daftar situs kustom aktif, serta panel Pairing `<details>` yang terlipat rapi saat sudah terhubung.
+- **Pemblokiran Instan Situs Distraksi Kustom & Klaim XP dari Layar Pemblokir (`manifest.json`, `detector.mjs`, `background.js`, `content.js`):**
+  - Menambahkan `normalizeDomain`, `matchCustomBlockedDomain` (mendukung subdomain seperti `old.reddit.com`), dan `shouldBlockPage` di `detector.mjs` (TDD RED→GREEN).
+  - Menambahkan broadcast instan `STATE_PUSH` ke semua tab terbuka (`chrome.tabs.query` + `sendMessage`) ketika Focus Mode, toggle HUD, atau daftar situs kustom berubah.
+  - Menambahkan tombol **Klaim Aktivitas (`+XX XP`) & Tinggalkan** langsung pada layar pemblokir penuh Sora (`#sp-claim-btn`) dengan konfirmasi XP/Naik Level sebelum menutup halaman.
+
+### Verifikasi & Bukti Nyata
+- **Extension MV3:** `node --check` semua skrip (`0` error), `manifest.json` valid, `node --test Windows/extension/tests/detector.test.mjs` → **6 / 6 PASS**.
+- **Desktop Windows:** `npm run test:unit` → **10 / 10 PASS**, `tsc --noEmit && vite build` → **0 error**, `cargo test --lib` → **25 / 25 PASS**, `cargo clippy --all-targets -- -D warnings` → **0 warning**, PowerShell 5.1 AST `build-release.ps1` → **0 error**.
+- **QA Visual & E2E Chromium CDP:** **0 console errors**, **0 overflow** di `1120×740`, `1440×860`, `1920×1040` (Dark & Light), popup Warm Graphite `340×590` bersih tanpa scrollbar, E2E domain kustom `x.com` terkunci instan + klaim `+15 XP` + toggle HUD TikTok lulus 100%, seluruh 6 screenshot terinspeksi visual via `read_file`.
+- **Rilis Native & GitHub:** `Stay Pro.exe` (`14,67 MB`) lulus live smoke test `GET http://127.0.0.1:47821/v1/health` → `{"ok":true,"app":"stay-pro","version":"1.2.0"}`, `Stay-Pro-Extension.zip` (`52,2 KB`, 22 entri bersih), serta diterbitkan di GitHub publik **`https://github.com/FenomanSKY/stay-pro`**.
 
 ---
 
