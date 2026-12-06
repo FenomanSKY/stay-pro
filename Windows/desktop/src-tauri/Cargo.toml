@@ -1,0 +1,32 @@
+# [Diubah oleh Gemini - 2026-12-06] Manifest Cargo crate Stay Pro Desktop (Tauri 2 + Rust + SQLite + Supabase Sync)
+[package]
+name = "stay-pro"
+version = "0.1.0"
+edition = "2021"
+default-run = "stay-pro"
+description = "Stay Pro — Aplikasi desktop anti-doomscrolling & produktivitas open-source (Tauri 2 + Rust)"
+license = "MIT"
+
+[lib]
+name = "stay_pro_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[[bin]]
+name = "stay-pro"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+chrono = { version = "0.4", features = ["clock", "serde"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync", "net", "io-util"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-native-roots", "json"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+uuid = { version = "1", features = ["v4"] }
+
+[dev-dependencies]
+tempfile = "3"

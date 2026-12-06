@@ -1,0 +1,23 @@
+{
+  "name": "stay-pro-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Stay Pro Desktop Windows (Tauri 2 + Vite + TypeScript)",
+  "scripts": {
+    "dev": "vite --port 1425 --strictPort",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 4175",
+    "tauri": "tauri",
+    "test:unit": "node --test tests/streak.test.mjs tests/rpg.test.mjs",
+    "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml --lib"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "2.13.0"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.0",
+    "typescript": "5.9.3",
+    "vite": "7.3.2"
+  }
+}

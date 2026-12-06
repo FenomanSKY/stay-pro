@@ -1,0 +1,36 @@
+<!-- [Diubah oleh Gemini - 2026-12-06] Aset vektor resmi maskot Sora Stay Pro -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" fill="none">
+  <defs>
+    <clipPath id="cloudClip"><path d="M 86 168 C 62 168 48 152 50 132 C 51 118 61 107 74 104 C 73 84 87 68 106 67 C 113 54 128 48 142 54 C 150 57 156 63 160 70 C 178 70 192 84 191 103 C 205 107 214 120 212 136 C 210 155 195 168 174 168 C 164 174 148 176 134 172 C 120 176 101 174 86 168 Z"/></clipPath>
+  </defs>
+  <!-- Snowflakes -->
+  <g stroke="#7DD3FC" stroke-width="3.5" stroke-linecap="round">
+    <path d="M 46 66 L 46 84 M 37 75 L 55 75 M 40 69 L 52 81 M 52 69 L 40 81"/>
+    <path d="M 206 52 L 206 72 M 196 62 L 216 62 M 199 55 L 213 69 M 213 55 L 199 69"/>
+  </g>
+  <ellipse cx="128" cy="204" rx="46" ry="8" fill="#1E293B" opacity="0.14"/>
+  <path d="M 74 160 C 66 166 64 176 70 179 C 76 181 82 174 84 166" fill="#526D8A" stroke="#2C435E" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 182 160 C 190 166 192 176 186 179 C 180 181 174 174 172 166" fill="#526D8A" stroke="#2C435E" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="98" y="166" width="16" height="24" rx="8" fill="#526D8A" stroke="#2C435E" stroke-width="5"/>
+  <rect x="142" y="166" width="16" height="24" rx="8" fill="#526D8A" stroke="#2C435E" stroke-width="5"/>
+  <g>
+    <path d="M 86 168 C 62 168 48 152 50 132 C 51 118 61 107 74 104 C 73 84 87 68 106 67 C 113 54 128 48 142 54 C 150 57 156 63 160 70 C 178 70 192 84 191 103 C 205 107 214 120 212 136 C 210 155 195 168 174 168 C 164 174 148 176 134 172 C 120 176 101 174 86 168 Z" fill="#DFF4FF"/>
+    <g clip-path="url(#cloudClip)">
+      <path d="M 52 136 C 64 153 84 160 112 158 C 134 161 154 160 174 155 C 192 151 204 142 211 132 L 218 182 L 44 182 Z" fill="#9AD8F7"/>
+    </g>
+    <path d="M 92 84 C 98 73 111 68 122 69" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.72"/>
+    <path d="M 86 168 C 62 168 48 152 50 132 C 51 118 61 107 74 104 C 73 84 87 68 106 67 C 113 54 128 48 142 54 C 150 57 156 63 160 70 C 178 70 192 84 191 103 C 205 107 214 120 212 136 C 210 155 195 168 174 168 C 164 174 148 176 134 172 C 120 176 101 174 86 168 Z" stroke="#2B4C6F" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+  <!-- Cold shivering face -->
+  <circle cx="106" cy="118" r="7.5" fill="#1E3A5F"/>
+  <circle cx="104" cy="115" r="2.4" fill="#FFFFFF"/>
+  <circle cx="152" cy="118" r="7.5" fill="#1E3A5F"/>
+  <circle cx="150" cy="115" r="2.4" fill="#FFFFFF"/>
+  <path d="M 96 107 Q 105 102 113 107" stroke="#1E3A5F" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M 162 107 Q 153 102 145 107" stroke="#1E3A5F" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M 117 132 L 123 128 L 129 132 L 135 128 L 141 132" stroke="#1E3A5F" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Half translucent ice block -->
+  <path d="M 46 130 L 82 142 L 128 134 L 176 142 L 212 128 L 204 198 L 128 214 L 54 198 Z" fill="#7DD3FC" fill-opacity="0.46" stroke="#0284C7" stroke-width="5.5" stroke-linejoin="round"/>
+  <path d="M 128 134 L 128 214" stroke="#E0F2FE" stroke-width="4" opacity="0.8"/>
+  <path d="M 64 148 L 80 184 M 184 146 L 172 184" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.65"/>
+</svg>

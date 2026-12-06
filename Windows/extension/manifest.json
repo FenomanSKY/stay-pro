@@ -1,0 +1,52 @@
+{
+  "manifest_version": 3,
+  "name": "Stay Pro — Anti-Doomscrolling Sensor",
+  "version": "0.1.0",
+  "description": "Menghitung scroll TikTok, YouTube Shorts, dan Instagram Reels lalu menyinkronkannya ke Stay Pro Desktop & Android.",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "permissions": ["storage", "alarms"],
+  "host_permissions": ["http://127.0.0.1:47821/*"],
+  "background": {
+    "service_worker": "src/background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "src/popup.html",
+    "default_title": "Stay Pro Sensor",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "48": "icons/icon-48.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.youtube.com/*",
+        "https://m.youtube.com/*",
+        "https://www.tiktok.com/*",
+        "https://m.tiktok.com/*",
+        "https://tiktok.com/*",
+        "https://www.instagram.com/*"
+      ],
+      "js": ["src/content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["mascot/sora/*.svg"],
+      "matches": [
+        "https://www.youtube.com/*",
+        "https://m.youtube.com/*",
+        "https://www.tiktok.com/*",
+        "https://m.tiktok.com/*",
+        "https://tiktok.com/*",
+        "https://www.instagram.com/*"
+      ]
+    }
+  ]
+}

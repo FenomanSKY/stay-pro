@@ -1,0 +1,54 @@
+<!doctype html>
+<!-- [Diubah oleh Gemini - 2026-12-06] Kebijakan Privasi Stay Pro (Google OAuth appDataFolder) untuk GitHub Pages -->
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kebijakan Privasi — Stay Pro</title>
+  <style>
+    :root { --bg: #0e0f11; --card: #1a1c20; --bd: rgba(255,255,255,.1); --txt: #f0f0f2; --mut: #a4a8b2; --acc: #e86a24; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, sans-serif; background: var(--bg); color: var(--txt); line-height: 1.6; }
+    main { max-width: 740px; margin: 0 auto; padding: 44px 20px; }
+    h1 { font-size: 28px; margin: 0 0 6px; }
+    .meta { color: var(--mut); font-size: 13px; margin-bottom: 24px; }
+    h2 { font-size: 17px; margin: 24px 0 8px; }
+    p, li { color: var(--mut); font-size: 14.5px; }
+    code { color: var(--txt); background: var(--card); padding: 2px 6px; border-radius: 5px; }
+    a { color: var(--acc); }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Kebijakan Privasi Stay Pro</h1>
+    <div class="meta">Terakhir diperbarui: 6 Desember 2026 · Berlaku untuk Stay Pro Windows &amp; Android</div>
+
+    <h2>1. Prinsip Local-First &amp; Tanpa Server Pihak Ketiga</h2>
+    <p>
+      Stay Pro adalah perangkat lunak open-source tanpa server backend pusat. Seluruh data produktivitas Anda (hitungan scroll harian,
+      daftar tugas/quest, catatan harian, aktivitas pengganti, dan riwayat EXP) disimpan pertama kali secara lokal di database SQLite pada perangkat Anda.
+    </p>
+
+    <h2>2. Penggunaan Data Google OAuth &amp; Google Drive (<code>drive.appdata</code>)</h2>
+    <p>Jika Anda memilih untuk masuk menggunakan akun Google, Stay Pro hanya meminta tiga izin minimal (non-sensitive scopes):</p>
+    <ul>
+      <li><code>https://www.googleapis.com/auth/drive.appdata</code> — hanya untuk membaca dan menulis berkas sinkronisasi Stay Pro (<code>staypro-shared-state.json</code> dan <code>staypro-device-*.json</code>) di folder aplikasi tersembunyi (<code>appDataFolder</code>) milik Google Drive Anda sendiri. Stay Pro <strong>tidak dapat</strong> melihat, membaca, atau mengubah berkas lain apa pun di My Drive Anda.</li>
+      <li><code>userinfo.email</code> &amp; <code>userinfo.profile</code> — hanya untuk menampilkan nama dan alamat email akun yang terhubung di tab Koneksi aplikasi.</li>
+    </ul>
+
+    <h2>3. Tidak Ada Penjualan atau Berbagi Data</h2>
+    <p>
+      Pengembang Stay Pro tidak pernah mengumpulkan, menyimpan di server eksternal, menjual, atau membagikan data pribadi maupun data Google pengguna kepada pihak ketiga mana pun.
+      Penggunaan informasi yang diterima dari Google API mematuhi <em>Google API Services User Data Policy</em>, termasuk persyaratan <em>Limited Use</em>.
+    </p>
+
+    <h2>4. Kontrol &amp; Penghapusan Data</h2>
+    <p>
+      Anda memiliki kendali penuh atas data Anda. Anda dapat mencadangkan/memulihkan data JSON kapan saja dari tab Koneksi, memutuskan koneksi akun Google dari dalam aplikasi,
+      atau mencabut izin akses dan menghapus data aplikasi tersembunyi melalui pengaturan <a href="https://myaccount.google.com/permissions">Akun Google Anda</a>.
+    </p>
+
+    <p style="margin-top:28px"><a href="./index.html">← Kembali ke Beranda Stay Pro</a></p>
+  </main>
+</body>
+</html>

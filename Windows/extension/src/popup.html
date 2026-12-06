@@ -1,0 +1,33 @@
+<!-- [Diubah oleh Gemini - 2026-12-06] Popup pairing & status Extension Stay Pro MV3 -->
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Stay Pro Sensor</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="head">
+        <img src="../mascot/sora/sora-normal.svg" id="sora-img" alt="Sora" />
+        <div>
+          <h1>Stay Pro Sensor</h1>
+          <div id="conn-badge" class="badge">Memeriksa Desktop...</div>
+        </div>
+      </header>
+
+      <section class="stats">
+        <div class="stat-num" id="scroll-count">-- / --</div>
+        <div class="stat-sub" id="scroll-split">Windows -- · Android --</div>
+      </section>
+
+      <form id="pair-form" class="pair">
+        <label for="token-input">Token Lokal (salin dari Stay Pro Desktop)</label>
+        <input id="token-input" type="password" placeholder="Tempel token 32 karakter..." required />
+        <button type="submit">Hubungkan ke Desktop</button>
+      </form>
+      <div id="msg" class="msg"></div>
+    </div>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

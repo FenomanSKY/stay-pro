@@ -1,0 +1,40 @@
+<!-- [Diubah oleh Gemini - 2026-12-06] Aset vektor resmi maskot Sora Stay Pro -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" fill="none">
+  <defs>
+    <clipPath id="cloudClip"><path d="M 86 168 C 62 168 48 152 50 132 C 51 118 61 107 74 104 C 73 84 87 68 106 67 C 113 54 128 48 142 54 C 150 57 156 63 160 70 C 178 70 192 84 191 103 C 205 107 214 120 212 136 C 210 155 195 168 174 168 C 164 174 148 176 134 172 C 120 176 101 174 86 168 Z"/></clipPath>
+  </defs>
+  <!-- Vibrant visible rainbow arc above Sora -->
+  <path d="M 38 118 A 90 90 0 0 1 218 118" stroke="#EF4444" stroke-width="11" stroke-linecap="round"/>
+  <path d="M 48 118 A 80 80 0 0 1 208 118" stroke="#F97316" stroke-width="11" stroke-linecap="round"/>
+  <path d="M 58 118 A 70 70 0 0 1 198 118" stroke="#FACC15" stroke-width="11" stroke-linecap="round"/>
+  <path d="M 68 118 A 60 60 0 0 1 188 118" stroke="#22C55E" stroke-width="11" stroke-linecap="round"/>
+  <path d="M 78 118 A 50 50 0 0 1 178 118" stroke="#3B82F6" stroke-width="11" stroke-linecap="round"/>
+  <!-- Sparkle stars -->
+  <path d="M 32 106 L 36 96 L 40 106 L 50 110 L 40 114 L 36 124 L 32 114 L 22 110 Z" fill="#FACC15" stroke="#B45309" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M 218 46 L 222 36 L 226 46 L 236 50 L 226 54 L 222 64 L 218 54 L 208 50 Z" fill="#FACC15" stroke="#B45309" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="52" cy="196" r="4.5" fill="#FACC15"/>
+  <g transform="translate(0 24)">
+  <ellipse cx="128" cy="204" rx="46" ry="8" fill="#1E293B" opacity="0.14"/>
+  <path d="M 74 160 C 66 166 64 176 70 179 C 76 181 82 174 84 166" fill="#3B496B" stroke="#24304C" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 182 160 C 190 166 192 176 186 179 C 180 181 174 174 172 166" fill="#3B496B" stroke="#24304C" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="98" y="166" width="16" height="24" rx="8" fill="#3B496B" stroke="#24304C" stroke-width="5"/>
+  <rect x="142" y="166" width="16" height="24" rx="8" fill="#3B496B" stroke="#24304C" stroke-width="5"/>
+  <g>
+    <path d="M 86 168 C 62 168 48 152 50 132 C 51 118 61 107 74 104 C 73 84 87 68 106 67 C 113 54 128 48 142 54 C 150 57 156 63 160 70 C 178 70 192 84 191 103 C 205 107 214 120 212 136 C 210 155 195 168 174 168 C 164 174 148 176 134 172 C 120 176 101 174 86 168 Z" fill="#FFFFFF"/>
+    <g clip-path="url(#cloudClip)">
+      <path d="M 52 136 C 64 153 84 160 112 158 C 134 161 154 160 174 155 C 192 151 204 142 211 132 L 218 182 L 44 182 Z" fill="#DCF0FF"/>
+    </g>
+    <path d="M 92 84 C 98 73 111 68 122 69" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.72"/>
+    <path d="M 86 168 C 62 168 48 152 50 132 C 51 118 61 107 74 104 C 73 84 87 68 106 67 C 113 54 128 48 142 54 C 150 57 156 63 160 70 C 178 70 192 84 191 103 C 205 107 214 120 212 136 C 210 155 195 168 174 168 C 164 174 148 176 134 172 C 120 176 101 174 86 168 Z" stroke="#24304C" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+    <ellipse cx="92" cy="134" rx="10" ry="6" fill="#F9B4C4" opacity="0.75"/>
+    <ellipse cx="164" cy="134" rx="10" ry="6" fill="#F9B4C4" opacity="0.75"/>
+    <path d="M 97 122 Q 106 110 115 122" stroke="#1F2940" stroke-width="6" stroke-linecap="round"/>
+    <path d="M 143 122 Q 152 110 161 122" stroke="#1F2940" stroke-width="6" stroke-linecap="round"/>
+    <path d="M 119 128 C 119 140 139 140 139 128 Z" fill="#1F2940"/>
+    <path d="M 123 136 Q 129 139 135 136" stroke="#FB7185" stroke-width="3.5" stroke-linecap="round"/>
+  </g>
+  <!-- Green checkmark badge -->
+  <circle cx="196" cy="190" r="24" fill="#22C55E" stroke="#15803D" stroke-width="5"/>
+  <path d="M 184 190 L 192 198 L 208 181" stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

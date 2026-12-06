@@ -1,0 +1,86 @@
+/* [Diubah oleh Gemini - 2026-12-06] Stylesheet popup Extension Stay Pro */
+body {
+  margin: 0;
+  width: 300px;
+  background: #0c121e;
+  color: #f1f5f9;
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+.wrap {
+  padding: 16px;
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.head img {
+  width: 50px;
+  height: 50px;
+}
+h1 {
+  margin: 0 0 4px 0;
+  font-size: 15px;
+  font-weight: 800;
+}
+.badge {
+  font-size: 11px;
+  font-weight: 700;
+  color: #fde68a;
+}
+.badge.ok {
+  color: #86efac;
+}
+.stats {
+  background: #131c2e;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 12px;
+  padding: 12px;
+  text-align: center;
+  margin-bottom: 14px;
+}
+.stat-num {
+  font-family: "Cascadia Mono", monospace;
+  font-size: 24px;
+  font-weight: 800;
+}
+.stat-sub {
+  font-size: 12px;
+  color: #94a3b8;
+  margin-top: 3px;
+}
+.pair {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pair label {
+  font-size: 11.5px;
+  color: #94a3b8;
+  font-weight: 600;
+}
+.pair input {
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: #0a101c;
+  color: #f1f5f9;
+  font-family: "Cascadia Mono", monospace;
+  font-size: 12px;
+}
+.pair button {
+  padding: 9px 12px;
+  border-radius: 8px;
+  border: none;
+  background: #f97316;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+.msg {
+  font-size: 11.5px;
+  color: #94a3b8;
+  margin-top: 8px;
+  min-height: 16px;
+}

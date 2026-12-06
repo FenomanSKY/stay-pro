@@ -1,0 +1,79 @@
+{
+  "mascot": {
+    "id": "sora",
+    "name": "Sora",
+    "concept_number": 20,
+    "description": "Maskot awan minimalis resmi Stay Pro yang berubah ekspresi dan elemen mengikuti status produktivitas, fokus, dan streak harian.",
+    "viewBox": "0 0 256 256"
+  },
+  "app_icon": {
+    "svg": "sora-app-icon.svg",
+    "primary_bg": "#151D30"
+  },
+  "master_sheets": {
+    "expressions_10_states": "sheets/sora-official-10-states.jpg",
+    "app_icons_and_tray": "sheets/sora-app-icons-and-tray.jpg"
+  },
+  "states": {
+    "mascot_normal": {
+      "label": "Normal",
+      "svg": "sora-normal.svg",
+      "accent": "#60A5FA",
+      "microcopy_id": "Siap jalani hari produktif bersama Sora?"
+    },
+    "mascot_berapi": {
+      "label": "Berapi-api",
+      "svg": "sora-berapi-api.svg",
+      "accent": "#F97316",
+      "microcopy_id": "Menyala! Pertahankan ritme produktifmu hari ini."
+    },
+    "mascot_api_sedang": {
+      "label": "Api Sedang",
+      "svg": "sora-api-sedang.svg",
+      "accent": "#FBBF24",
+      "microcopy_id": "Api masih hidup—selesaikan 1 target lagi biar makin menyala!"
+    },
+    "mascot_selesai": {
+      "label": "Selesai",
+      "svg": "sora-selesai.svg",
+      "accent": "#22C55E",
+      "microcopy_id": "Keren! Satu langkah lebih dekat ke targetmu."
+    },
+    "mascot_focus": {
+      "label": "Fokus",
+      "svg": "sora-focus.svg",
+      "accent": "#3B82F6",
+      "microcopy_id": "Mode Fokus aktif! Distraksi ditahan sampai tugas beres."
+    },
+    "mascot_frozen_1": {
+      "label": "Membeku 1/3",
+      "svg": "sora-frozen-1.svg",
+      "accent": "#38BDF8",
+      "microcopy_id": "Hari beku 1/3. Raih Berapi-api besok untuk mencairkan streak!"
+    },
+    "mascot_frozen_2": {
+      "label": "Membeku 2/3",
+      "svg": "sora-frozen-2.svg",
+      "accent": "#0EA5E9",
+      "microcopy_id": "Hari beku 2/3. Jangan biarkan streak-mu padam!"
+    },
+    "mascot_frozen_3": {
+      "label": "Membeku 3/3",
+      "svg": "sora-frozen-3.svg",
+      "accent": "#0284C7",
+      "microcopy_id": "Kesempatan terakhir (3/3)! Raih Berapi-api hari ini atau mulai dari 0."
+    },
+    "mascot_abu_gosong": {
+      "label": "Abu Gosong",
+      "svg": "sora-abu-gosong.svg",
+      "accent": "#64748B",
+      "microcopy_id": "Api padam. Yuk nyalakan lagi percikan pertama hari ini."
+    },
+    "mascot_bosan": {
+      "label": "Bosan",
+      "svg": "sora-bosan.svg",
+      "accent": "#94A3B8",
+      "microcopy_id": "Bosan scroll terus? Coba aktivitas baru sebentar yuk!"
+    }
+  }
+}

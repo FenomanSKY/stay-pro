@@ -1,0 +1,41 @@
+<!-- [Diubah oleh Gemini - 2026-12-06] Aset vektor resmi maskot Sora Stay Pro -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" fill="none">
+  <defs>
+    <clipPath id="cloudClip"><path d="M 86 168 C 62 168 48 152 50 132 C 51 118 61 107 74 104 C 73 84 87 68 106 67 C 113 54 128 48 142 54 C 150 57 156 63 160 70 C 178 70 192 84 191 103 C 205 107 214 120 212 136 C 210 155 195 168 174 168 C 164 174 148 176 134 172 C 120 176 101 174 86 168 Z"/></clipPath>
+    <linearGradient id="fireOuter" x1="128" y1="10" x2="128" y2="180" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE047"/>
+      <stop offset="48%" stop-color="#FB923C"/>
+      <stop offset="100%" stop-color="#EA580C"/>
+    </linearGradient>
+    <linearGradient id="fireInner" x1="128" y1="34" x2="128" y2="170" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FEF9C3"/>
+      <stop offset="100%" stop-color="#FDBA74"/>
+    </linearGradient>
+    <linearGradient id="cloudFire" x1="128" y1="52" x2="128" y2="174" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE68A"/>
+      <stop offset="55%" stop-color="#FB923C"/>
+      <stop offset="100%" stop-color="#EA580C"/>
+    </linearGradient>
+  </defs>
+  <path d="M 52 178 C 24 148 26 102 48 74 C 52 92 60 98 66 86 C 64 52 86 28 104 18 C 106 36 114 40 124 18 C 132 4 148 10 152 34 C 166 22 186 38 188 68 C 202 58 220 76 218 106 C 230 124 224 158 198 178 Z" fill="url(#fireOuter)" stroke="#B43403" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M 68 170 C 48 144 54 106 74 88 C 82 62 104 42 128 34 C 152 40 176 58 184 88 C 204 106 206 146 186 170 Z" fill="url(#fireInner)" opacity="0.9"/>
+  <ellipse cx="128" cy="210" rx="46" ry="8" fill="#1E293B" opacity="0.14"/>
+  <path d="M 74 160 C 66 166 64 176 70 179 C 76 181 82 174 84 166" fill="#5A2312" stroke="#431407" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 182 160 C 190 166 192 176 186 179 C 180 181 174 174 172 166" fill="#5A2312" stroke="#431407" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="98" y="166" width="16" height="24" rx="8" fill="#5A2312" stroke="#431407" stroke-width="5"/>
+  <rect x="142" y="166" width="16" height="24" rx="8" fill="#5A2312" stroke="#431407" stroke-width="5"/>
+  <g transform="translate(0 6)">
+    <path d="M 86 168 C 62 168 48 152 50 132 C 51 118 61 107 74 104 C 73 84 87 68 106 67 C 113 54 128 48 142 54 C 150 57 156 63 160 70 C 178 70 192 84 191 103 C 205 107 214 120 212 136 C 210 155 195 168 174 168 C 164 174 148 176 134 172 C 120 176 101 174 86 168 Z" fill="url(#cloudFire)"/>
+    <g clip-path="url(#cloudClip)">
+      <path d="M 52 136 C 64 153 84 160 112 158 C 134 161 154 160 174 155 C 192 151 204 142 211 132 L 218 182 L 44 182 Z" fill="#EA580C"/>
+    </g>
+    <path d="M 86 168 C 62 168 48 152 50 132 C 51 118 61 107 74 104 C 73 84 87 68 106 67 C 113 54 128 48 142 54 C 150 57 156 63 160 70 C 178 70 192 84 191 103 C 205 107 214 120 212 136 C 210 155 195 168 174 168 C 164 174 148 176 134 172 C 120 176 101 174 86 168 Z" stroke="#5C1D0C" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+  <!-- Fiery sparkling eyes -->
+  <path d="M 97 130 C 95 118 104 109 108 115 C 111 107 119 115 117 129 C 115 136 100 137 97 130 Z" fill="#FEF08A" stroke="#7C2D12" stroke-width="3.5"/>
+  <path d="M 103 129 C 103 124 107 121 110 125 C 112 129 106 132 103 129 Z" fill="#F97316"/>
+  <path d="M 141 130 C 139 118 148 109 152 115 C 155 107 163 115 161 129 C 159 136 144 137 141 130 Z" fill="#FEF08A" stroke="#7C2D12" stroke-width="3.5"/>
+  <path d="M 147 129 C 147 124 151 121 154 125 C 156 129 150 132 147 129 Z" fill="#F97316"/>
+  <path d="M 118 140 C 118 151 140 151 140 140 Z" fill="#7C2D12" stroke="#431407" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M 122 147 Q 129 150 136 147" stroke="#FB7185" stroke-width="4" stroke-linecap="round"/>
+</svg>

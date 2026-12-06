@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Diubah oleh Gemini - 2026-12-06] Foreground ikon adaptif Maskot Sora (1:1 dari assets/mascot/sora/sora-app-icon.svg) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="256"
+    android:viewportHeight="256">
+    <group
+        android:scaleX="0.68"
+        android:scaleY="0.68"
+        android:translateX="41"
+        android:translateY="45">
+        <!-- Bintang kilau amber kanan atas -->
+        <path
+            android:fillColor="#F59E0B"
+            android:strokeColor="#FDE047"
+            android:strokeWidth="3"
+            android:strokeLineJoin="round"
+            android:pathData="M196,36 L202,52 L218,58 L202,64 L196,80 L190,64 L174,58 L190,52 Z" />
+        <!-- Tangan & kaki Sora -->
+        <path
+            android:fillColor="#51688A"
+            android:strokeColor="#172038"
+            android:strokeWidth="5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M74,174 C66,180 64,190 70,193 C76,195 82,188 84,180" />
+        <path
+            android:fillColor="#51688A"
+            android:strokeColor="#172038"
+            android:strokeWidth="5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M182,174 C190,180 192,190 186,193 C180,195 174,188 172,180" />
+        <path
+            android:fillColor="#51688A"
+            android:strokeColor="#172038"
+            android:strokeWidth="5"
+            android:pathData="M106,180 A8,8 0 0,1 114,188 L114,196 A8,8 0 0,1 98,196 L98,188 A8,8 0 0,1 106,180 Z" />
+        <path
+            android:fillColor="#51688A"
+            android:strokeColor="#172038"
+            android:strokeWidth="5"
+            android:pathData="M150,180 A8,8 0 0,1 158,188 L158,196 A8,8 0 0,1 142,196 L142,188 A8,8 0 0,1 150,180 Z" />
+        <!-- Tubuh awan Sora -->
+        <path
+            android:fillColor="#F8FCFF"
+            android:strokeColor="#172038"
+            android:strokeWidth="7"
+            android:strokeLineJoin="round"
+            android:strokeLineCap="round"
+            android:pathData="M86,182 C62,182 48,166 50,146 C51,132 61,121 74,118 C73,98 87,82 106,81 C113,68 128,62 142,68 C150,71 156,77 160,84 C178,84 192,98 191,117 C205,121 214,134 212,150 C210,169 195,182 174,182 C164,188 148,190 134,186 C120,190 101,188 86,182 Z" />
+        <!-- Pipi merona -->
+        <path
+            android:fillColor="#F9B4C4"
+            android:fillAlpha="0.78"
+            android:pathData="M84,148 A10,6 0 1,0 104,148 A10,6 0 1,0 84,148 Z" />
+        <path
+            android:fillColor="#F9B4C4"
+            android:fillAlpha="0.78"
+            android:pathData="M154,148 A10,6 0 1,0 174,148 A10,6 0 1,0 154,148 Z" />
+        <!-- Mata kiri & kanan + kilau putih -->
+        <path
+            android:fillColor="#172038"
+            android:pathData="M97,134 A9,9 0 1,0 115,134 A9,9 0 1,0 97,134 Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M100,131 A3,3 0 1,0 106,131 A3,3 0 1,0 100,131 Z" />
+        <path
+            android:fillColor="#172038"
+            android:pathData="M143,134 A9,9 0 1,0 161,134 A9,9 0 1,0 143,134 Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M146,131 A3,3 0 1,0 152,131 A3,3 0 1,0 146,131 Z" />
+        <!-- Senyum -->
+        <path
+            android:strokeColor="#172038"
+            android:strokeWidth="6"
+            android:strokeLineCap="round"
+            android:pathData="M120,142 Q129,152 138,142" />
+    </group>
+</vector>

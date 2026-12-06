@@ -1,0 +1,26 @@
+# [Diubah oleh Gemini - 2026-12-07] Gitignore root Stay Pro (hindari biner rilis, build artifacts, log, & file rahasia OAuth)
+Stay Pro.exe
+Stay Pro.apk
+*.exe
+*.apk
+*.zip
+*.keystore
+*.jks
+client_secret*.json
+.env
+.env.*
+!.env.example
+*.db
+*.db-shm
+*.db-wal
+logs/
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+node_modules/
+dist/
+target/
+.gradle/
+build/
+local.properties
