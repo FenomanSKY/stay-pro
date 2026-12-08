@@ -1,8 +1,6 @@
-// [Diubah oleh Gemini - 2026-12-06] Layar Onboarding Login Terarah 2 Langkah Android (1-Klik Google Drive + Preset Target Harian + Pintas Sensor)
+// [Diubah oleh Gemini - 2026-12-08] Layar Onboarding Login Terarah 2 Langkah Android dual-flavor (1-Klik Google Drive + Preset Target Harian + Pintas Sensor)
 package com.staypro.android.ui.screens
 
-import android.content.Intent
-import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -31,7 +29,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.staypro.android.engine.MascotState
-import com.staypro.android.service.DoomscrollAccessibilityService
+import com.staypro.android.service.PlatformSensorBridge
 import com.staypro.android.ui.StayProUiState
 import com.staypro.android.ui.StayProViewModel
 import com.staypro.android.ui.components.SectionCard
@@ -53,7 +51,7 @@ fun OnboardingScreen(
     var step by remember { mutableIntStateOf(1) }
     var scrollLimitText by remember { mutableStateOf(settings.dailyScrollLimit.toString()) }
     var expTargetText by remember { mutableStateOf(settings.dailyExpTarget.toString()) }
-    val sensorActive = remember(state.dashboard) { DoomscrollAccessibilityService.isServiceEnabled(ctx) }
+    val sensorActive = remember(state.dashboard) { PlatformSensorBridge.isSensorEnabled(ctx) }
 
     val jsonPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -333,7 +331,7 @@ fun OnboardingScreen(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(Icons.Rounded.Security, contentDescription = null, tint = if (sensorActive) c.positive else c.amber, modifier = Modifier.size(18.dp))
-                        Text("Sensor Scroll Android", color = c.textPrimary, fontSize = 13.5.sp, fontWeight = FontWeight.Medium)
+                        Text(PlatformSensorBridge.SENSOR_CARD_TITLE, color = c.textPrimary, fontSize = 13.5.sp, fontWeight = FontWeight.Medium)
                     }
                     StatusTag(
                         text = if (sensorActive) "Aktif" else "Opsional",
@@ -344,7 +342,7 @@ fun OnboardingScreen(
                 }
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = "Aktifkan layanan Aksesibilitas Stay Pro agar TikTok, YT Shorts, dan IG Reels terhitung otomatis.",
+                    text = PlatformSensorBridge.ONBOARDING_SENSOR_DESC,
                     color = c.textSecondary,
                     fontSize = 12.sp,
                 )
@@ -352,12 +350,12 @@ fun OnboardingScreen(
                     Spacer(Modifier.height(8.dp))
                     OutlinedButton(
                         onClick = {
-                            ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                            PlatformSensorBridge.openSensorSettings(ctx)
                         },
                         border = BorderStroke(1.dp, c.borderStrong),
                         shape = RoundedCornerShape(8.dp),
                     ) {
-                        Text("Buka Pengaturan Aksesibilitas", color = c.textPrimary, fontSize = 12.5.sp)
+                        Text(PlatformSensorBridge.ONBOARDING_BTN_LABEL, color = c.textPrimary, fontSize = 12.5.sp)
                     }
                 }
             }

@@ -1,4 +1,4 @@
-<!-- [Diubah oleh Gemini - 2026-12-07] README root open-source Stay Pro untuk GitHub -->
+<!-- [Diubah oleh Gemini - 2026-12-08] Memperbarui README root untuk rilis Android Dual-Edition v1.3.0 (Standard bebas Play Protect + Full Accessibility HUD) -->
 
 # Stay Pro
 
@@ -30,10 +30,16 @@
 
 ## Unduh & Pasang
 
-### Android (`Stay Pro.apk` — Signed Release v1.2.1, `1,6 MB`)
-1. Unduh **`Stay-Pro-v1.2.1-android.apk`** dari halaman [Releases](https://github.com/FenomanSKY/stay-pro/releases/latest) (minimal Android 8.0 / API 26, R8 optimized, tanpa izin `SYSTEM_ALERT_WINDOW`, ruang lingkup Accessibility dibatasi ketat ke TikTok/YouTube/Instagram/browser).
-2. **Catatan Google Play Protect Indonesia:** Karena fitur hitung scroll per video memakai `AccessibilityService`, Play Protect *Enhanced Fraud Protection* di Indonesia memblokir *sideload* langsung dari browser. Pasang lewat jalur resmi developer **ADB USB / Wireless Debugging** menggunakan [`Android/install-to-phone.ps1`](./Android/install-to-phone.ps1), dan lihat panduan banding resmi Play Protect di [`docs/PLAY-PROTECT-APPEAL.md`](./docs/PLAY-PROTECT-APPEAL.md).
-3. Buka **Stay Pro** → login 1-klik Google Drive (atau *Lanjut Mode Lokal*) → aktifkan **Stay Pro — Sensor Anti-Doomscrolling** di Pengaturan Aksesibilitas agar Floating HUD & penghitung scroll TikTok/Shorts/Reels berjalan otomatis.
+### Android (Dual-Edition Signed Release v1.3.0 — `1,58–1,60 MB`)
+Tersedia **2 varian resmi** di halaman [Releases](https://github.com/FenomanSKY/stay-pro/releases/latest) (minimal Android 8.0 / API 26, R8 optimized, ditandatangani sertifikat rilis permanen):
+
+1. **`Stay-Pro-v1.3.0-android-standard.apk` — Edisi Standard (Disarankan untuk Unduh Langsung di HP Indonesia):**
+   - **Bebas blokir otomatis Google Play Protect *Enhanced Fraud Protection*** karena **0 `BIND_ACCESSIBILITY_SERVICE`** dan **0 `SYSTEM_ALERT_WINDOW`**.
+   - Menggunakan izin resmi Android **Akses Penggunaan (`PACKAGE_USAGE_STATS` / `UsageStatsManager`)** untuk mengestimasi jumlah scroll TikTok, YouTube Shorts, dan Instagram Reels harian secara akurat tanpa *double-count*, lengkap dengan notifikasi 80%/100%, MMORPG Quest E–S, Focus Mode, Kalender 7 Hari, & Sinkronisasi 1-Klik Google Drive (`appDataFolder`) dengan Windows.
+   - Cara pasang: unduh langsung dari browser HP → ketuk pasang → login Google → aktifkan **Akses Penggunaan (Usage Access)** untuk Stay Pro.
+2. **`Stay-Pro-v1.3.0-android-full.apk` — Edisi Full (Accessibility + Floating HUD Per-Video Unik):**
+   - Menyertakan **Floating Live Scroll Counter HUD** (`TYPE_ACCESSIBILITY_OVERLAY`) yang menghitung **per video unik (anti bolak-balik `+0`)** dan layar pemblokir instan di atas TikTok/Shorts/Reels (ruang lingkup `android:packageNames` ketat).
+   - Karena kebijakan Play Protect Indonesia memblokir *sideload* browser untuk APK ber-`AccessibilityService`, pasang Edisi Full lewat jalur resmi developer **ADB USB / Wireless Debugging** menggunakan [`Android/install-to-phone.ps1`](./Android/install-to-phone.ps1), atau lihat [`docs/PLAY-PROTECT-APPEAL.md`](./docs/PLAY-PROTECT-APPEAL.md).
 
 Panduan lengkap & build dari sumber: [`Android/README.md`](./Android/README.md) | [`docs/PLAY-PROTECT-APPEAL.md`](./docs/PLAY-PROTECT-APPEAL.md)
 

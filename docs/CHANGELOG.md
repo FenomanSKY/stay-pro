@@ -1,8 +1,34 @@
-<!-- [Diubah oleh Gemini - 2026-12-08] Menambahkan rilis Android v1.2.1 Signed Release APK + penguatan izin minimal + skrip ADB install-to-phone + panduan Play Protect Appeal -->
+<!-- [Diubah oleh Gemini - 2026-12-08] Menambahkan rilis Android Dual-Edition v1.3.0 (Standard bebas Google Play Protect via UsageStatsManager + Full Accessibility HUD) -->
 
 # Changelog & Log Keputusan — Stay Pro
 
 Catat setiap perubahan penting, keputusan desain, dan kemajuan implementasi di sini (terbaru di paling atas).
+
+---
+
+## 2026-12-08 — Rilis Android Dual-Edition v1.3.0: Edisi Standard (Bebas Google Play Protect via `UsageStatsManager`) + Edisi Full (`AccessibilityService` + Floating HUD) `[Gemini]`
+
+### Keputusan Arsitektur (Opsi 2 User)
+- Karena *Google Play Protect Enhanced Fraud Protection* di Indonesia secara otomatis memblokir *sideload* browser untuk APK apa pun yang mendeklarasikan `BIND_ACCESSIBILITY_SERVICE` (termasuk HP Xiaomi MIUI yang menahan `adb install` dengan `INSTALL_FAILED_USER_RESTRICTED` bila *Instal melalui USB* nonaktif), Stay Pro Android kini dirilis dalam **2 Product Flavor Gradle** dari 1 basis kode (`versionCode = 4`, `versionName = "1.3.0"`):
+  1. **`standard` (`Stay-Pro-v1.3.0-android-standard.apk`, `1,58 MB`):** **0 `BIND_ACCESSIBILITY_SERVICE`**, **0 `SYSTEM_ALERT_WINDOW`**, dan **0 kelas `AccessibilityService` di DEX** — memakai izin resmi Android `PACKAGE_USAGE_STATS` (`UsageStatsManager`) agar dapat diunduh & dipasang langsung dari browser HP Indonesia tanpa blokir otomatis Play Protect.
+  2. **`full` (`Stay-Pro-v1.3.0-android-full.apk`, `1,60 MB`):** Edisi lengkap dengan `DoomscrollAccessibilityService` (ruang lingkup `android:packageNames` ketat), Floating Live Scroll Counter HUD (`TYPE_ACCESSIBILITY_OVERLAY`, hitung per video unik anti bolak-balik), dan `BlockerOverlayActivity` untuk pemasangan via ADB / Play Protect Appeal.
+
+### Perubahan Utama (`superpowers` TDD RED→GREEN)
+- **Mesin Estimasi UsageStats Anti Double-Count (`Android/app/src/main/java/com/staypro/android/engine/UsageStatsEstimator.kt`):**
+  - Fungsi murni `aggregateForegroundSecondsByPlatform` & `computeDelta` yang mengonversi durasi foreground harian TikTok (`15 dtk/video`), Instagram Reels (`25 dtk/video`), dan YouTube Shorts (`45 dtk/video`) menjadi delta scroll tanpa pernah menghitung ganda saat disinkronkan berulang kali.
+- **Pemisahan Source Set & Manifest per Flavor (`Android/app/build.gradle.kts`, `src/main/`, `src/standard/`, `src/full/`):**
+  - Memindahkan `DoomscrollAccessibilityService.kt`, `ScrollCounterOverlayManager.kt`, `BlockerOverlayActivity.kt`, dan `res/xml/accessibility_service_config.xml` sepenuhnya ke `src/full/` sehingga 0 referensi `AccessibilityService` masuk ke DEX Edisi Standard.
+  - Memisahkan `PlatformSensorBridge.kt` per flavor (`src/standard/` membaca `AppOpsManager.OPSTR_GET_USAGE_STATS` & `UsageStatsManager.queryUsageStats` → `StayProDatabase.recordAndroidScroll` + notifikasi 80%/100%; `src/full/` menghubungkan ke `DoomscrollAccessibilityService`).
+  - Memperbarui `MainActivity.kt`, `StayProViewModel.kt` (`syncUsageNow()`), `SyncWorker.kt`, `OnboardingScreen.kt`, dan `SettingsScreen.kt` (tombol `Sync Durasi` & badge edisi pada Edisi Standard).
+  - Memperbarui `Android/build-apk.ps1` untuk otomatis menguji & merakit kedua Signed Release APK (`Stay Pro (Standard).apk` & `Stay Pro.apk`) serta melakukan *hard-assert* audit `0 BIND_ACCESSIBILITY_SERVICE / 0 SYSTEM_ALERT_WINDOW` pada APK Standard.
+
+### Verifikasi & Bukti Nyata
+- **Unit Test JVM (`StayProEngineTest`, termasuk test #16 `UsageStatsEstimator`):** **16 / 16 PASS** pada flavor `standard` DAN **16 / 16 PASS** pada flavor `full` (`0` failures, `0` errors) + `lintVitalStandardRelease` & `lintVitalFullRelease` lolos.
+- **Audit Biner & Manifest (`apksigner`, `aapt2`, `R8 mapping`, `ZipFile`):**
+  - `Stay Pro (Standard).apk` (`1,58 MB`, SHA-256 `674279ed9ea9027d00388f2e1ca84f94f6f1580b00ca9b3d9370ac9c75164320`): `versionCode=4`, `versionName=1.3.0-standard`, `HAS_DEBUGGABLE=False`, `HAS_ACCESSIBILITY=False`, `HAS_SYSTEM_ALERT_WINDOW=False`, `HAS_PACKAGE_USAGE_STATS=True`, **0 kelas Accessibility Stay Pro di R8 mapping**, **11/11 SVG Sora utuh**.
+  - `Stay Pro.apk` (`1,60 MB`, SHA-256 `07296e25b983082f503dbbdff2db2fa033992f6158383118e31867495c5edcc5`): `versionCode=4`, `versionName=1.3.0`, `HAS_DEBUGGABLE=False`, `HAS_ACCESSIBILITY=True`, `HAS_SYSTEM_ALERT_WINDOW=False`, **11/11 SVG Sora utuh**.
+  - Kedua APK terverifikasi `apksigner verify --print-certs` dengan sertifikat rilis permanen yang sama (`f21e4289902f8671653c0800cf0da0d3784d232c33eb6333c673a1595171ff3c`).
+- **Uji Live Emulator R8 (`emulator-5554`):** Kedua Signed Release APK terpasang bersih (`Success`), cold start mulus (`standard`: `2,9 s`, `PID 1963`; `full`: `4,3 s`, `PID 2799`), **`0 FATAL EXCEPTION`**, 10 komponen Jetpack Compose Onboarding terverifikasi via `uiautomator dump`, dan screenshot visual lulus inspeksi.
 
 ---
 

@@ -11,6 +11,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.staypro.android.StayProApp
+import com.staypro.android.service.PlatformSensorBridge
 import java.util.concurrent.TimeUnit
 
 class SyncWorker(
@@ -21,6 +22,7 @@ class SyncWorker(
     override suspend fun doWork(): Result {
         val app = applicationContext as? StayProApp ?: return Result.success()
         return try {
+            PlatformSensorBridge.syncUsageIfNeeded(applicationContext, app.database)
             app.syncClient.syncNow()
             app.notifyStateChanged()
             Result.success()

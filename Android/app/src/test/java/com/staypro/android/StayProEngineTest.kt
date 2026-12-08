@@ -550,4 +550,51 @@ class StayProEngineTest {
         assertFalse(TargetAppClassifier.shouldKeepOverlayVisibleForActiveRoot("com.whatsapp", "com.staypro.android"))
         assertFalse(TargetAppClassifier.shouldKeepOverlayVisibleForActiveRoot("id.co.bri.brimo", "com.staypro.android"))
     }
+
+    @Test
+    fun testUsageStatsEstimatorComputesExactCumulativeDeltaWithoutDoubleCount() {
+        // Edisi Standard (UsageStatsManager): 15 dtk TikTok = 1 estimasi scroll, tanpa kehilangan sisa detik
+        val d1 = com.staypro.android.engine.UsageStatsEstimator.computeDelta(
+            platform = ScrollPlatform.TIKTOK,
+            currentForegroundSec = 8,
+            lastSyncedSec = 0,
+        )
+        assertEquals(0, d1.deltaScroll)
+        assertEquals(8, d1.deltaSec)
+        assertEquals(8, d1.newSyncedSec)
+
+        // Lanjut nonton 8 detik lagi (total 16 dtk) -> melewati 15 dtk -> +1 scroll!
+        val d2 = com.staypro.android.engine.UsageStatsEstimator.computeDelta(
+            platform = ScrollPlatform.TIKTOK,
+            currentForegroundSec = 16,
+            lastSyncedSec = d1.newSyncedSec,
+        )
+        assertEquals(1, d2.deltaScroll)
+        assertEquals(8, d2.deltaSec)
+        assertEquals(16, d2.newSyncedSec)
+
+        // Sync ulang pada detik yang sama -> +0 (anti double-count!)
+        val d3 = com.staypro.android.engine.UsageStatsEstimator.computeDelta(
+            platform = ScrollPlatform.TIKTOK,
+            currentForegroundSec = 16,
+            lastSyncedSec = d2.newSyncedSec,
+        )
+        assertEquals(0, d3.deltaScroll)
+        assertEquals(0, d3.deltaSec)
+
+        // Agregasi multi-paket (TikTok + Instagram + YouTube, abaikan WhatsApp)
+        val totals = com.staypro.android.engine.UsageStatsEstimator.aggregateForegroundSecondsByPlatform(
+            mapOf(
+                "com.zhiliaoapp.musically" to 60_000L,
+                "com.ss.android.ugc.trill" to 15_000L,
+                "com.instagram.android" to 50_000L,
+                "com.google.android.youtube" to 90_000L,
+                "com.whatsapp" to 900_000L,
+            )
+        )
+        assertEquals(75, totals[ScrollPlatform.TIKTOK])
+        assertEquals(50, totals[ScrollPlatform.IG_REELS])
+        assertEquals(90, totals[ScrollPlatform.YT_SHORTS])
+        assertEquals(3, totals.size)
+    }
 }

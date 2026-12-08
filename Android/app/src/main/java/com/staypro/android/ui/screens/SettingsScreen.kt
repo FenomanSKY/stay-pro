@@ -1,8 +1,6 @@
-// [Diubah oleh Gemini - 2026-12-08] Layar Koneksi & Pengaturan Android (Sensor Aksesibilitas ketat tanpa izin SYSTEM_ALERT_WINDOW, Google Drive appDataFolder, & Backup JSON)
+// [Diubah oleh Gemini - 2026-12-08] Layar Koneksi & Pengaturan Android dual-flavor (Standard Usage Access bebas Play Protect vs Full AccessibilityService, Google Drive appDataFolder, & Backup JSON)
 package com.staypro.android.ui.screens
 
-import android.content.Intent
-import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -26,7 +24,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.staypro.android.service.DoomscrollAccessibilityService
+import com.staypro.android.service.PlatformSensorBridge
 import com.staypro.android.ui.StayProUiState
 import com.staypro.android.ui.StayProViewModel
 import com.staypro.android.ui.components.SectionCard
@@ -51,7 +49,7 @@ fun SettingsScreen(
     var expTarget by remember(settings.dailyExpTarget) { mutableStateOf(settings.dailyExpTarget.toString()) }
     var deviceName by remember(settings.deviceName) { mutableStateOf(settings.deviceName) }
 
-    val sensorEnabled = remember(state.dashboard) { DoomscrollAccessibilityService.isServiceEnabled(ctx) }
+    val sensorEnabled = remember(state.dashboard) { PlatformSensorBridge.isSensorEnabled(ctx) }
 
     val oauthJsonPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -119,9 +117,9 @@ fun SettingsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Sensor Scroll Android", color = c.textPrimary, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold)
+                    Text(PlatformSensorBridge.SENSOR_CARD_TITLE, color = c.textPrimary, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold)
                     StatusTag(
-                        text = if (sensorEnabled) "Aktif" else "Belum aktif",
+                        text = if (sensorEnabled) "Aktif · ${PlatformSensorBridge.EDITION_BADGE}" else "Belum aktif",
                         bg = if (sensorEnabled) c.positiveSoft else c.amberSoft,
                         border = if (sensorEnabled) c.positiveBorder else c.amberBorder,
                         fg = if (sensorEnabled) c.positive else c.amber,
@@ -129,7 +127,7 @@ fun SettingsScreen(
                 }
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = "Ruang lingkup ketat: hanya memantau TikTok, YouTube Shorts, Instagram Reels, dan browser (anti bolak-balik per video). Floating HUD aktif otomatis tanpa izin Overlay tambahan.",
+                    text = PlatformSensorBridge.SENSOR_CARD_DESC,
                     color = c.textSecondary,
                     fontSize = 12.sp,
                 )
@@ -139,7 +137,7 @@ fun SettingsScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Button(
-                        onClick = { ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
+                        onClick = { PlatformSensorBridge.openSensorSettings(ctx) },
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = if (sensorEnabled) c.bgRaised else c.accent,
@@ -147,14 +145,27 @@ fun SettingsScreen(
                         ),
                         shape = RoundedCornerShape(8.dp),
                     ) {
-                        Text(if (sensorEnabled) "Aksesibilitas (Aktif)" else "Aktifkan Sensor", fontSize = 12.sp)
+                        Text(
+                            if (sensorEnabled) PlatformSensorBridge.OPEN_SETTINGS_LABEL_ACTIVE else PlatformSensorBridge.OPEN_SETTINGS_LABEL_IDLE,
+                            fontSize = 12.sp,
+                        )
                     }
-                    OutlinedButton(
-                        onClick = { vm.simulateScroll("yt_shorts", 5) },
-                        border = BorderStroke(1.dp, c.borderStrong),
-                        shape = RoundedCornerShape(8.dp),
-                    ) {
-                        Text("+5 Shorts", color = c.textPrimary, fontSize = 12.sp)
+                    if (PlatformSensorBridge.IS_STANDARD_EDITION) {
+                        OutlinedButton(
+                            onClick = { vm.syncUsageNow() },
+                            border = BorderStroke(1.dp, c.borderStrong),
+                            shape = RoundedCornerShape(8.dp),
+                        ) {
+                            Text("Sync Durasi", color = c.textPrimary, fontSize = 12.sp)
+                        }
+                    } else {
+                        OutlinedButton(
+                            onClick = { vm.simulateScroll("yt_shorts", 5) },
+                            border = BorderStroke(1.dp, c.borderStrong),
+                            shape = RoundedCornerShape(8.dp),
+                        ) {
+                            Text("+5 Shorts", color = c.textPrimary, fontSize = 12.sp)
+                        }
                     }
                 }
             }

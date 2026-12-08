@@ -1,4 +1,4 @@
-# [Diubah oleh Gemini - 2026-12-08] Skrip build Stay Pro Android Signed Release APK (default assembleRelease + keystore permanen di luar Git + verifikasi apksigner/aapt2 + PowerShell 5.1)
+# [Diubah oleh Gemini - 2026-12-08] Skrip build Dual-Edition Stay Pro Android Signed Release APK (Standard bebas Play Protect + Full AccessibilityService + PowerShell 5.1)
 param(
     [string]$GoogleClientJson = "",
     [switch]$DebugBuild
@@ -115,7 +115,6 @@ if (-not $DebugBuild) {
             key_password = $genPass
         }
         $credObj | ConvertTo-Json | Set-Content -Path $credPath -Encoding UTF8
-        Write-Host "[Stay Pro Android] Keystore rilis & kredensial lokal tersimpan aman di $keysDir (JANGAN dibagikan/commit)." -ForegroundColor Green
     }
 
     $cred = Get-Content -Raw -Path $credPath | ConvertFrom-Json
@@ -127,41 +126,60 @@ if (-not $DebugBuild) {
 
 Push-Location $androidDir
 try {
-    $gradleTask = if ($DebugBuild) { "assembleDebug" } else { "assembleRelease" }
-    Write-Host "[Stay Pro Android] Menjalankan unit test JVM & build ($gradleTask)..." -ForegroundColor Cyan
-    & .\gradlew.bat testDebugUnitTest $gradleTask --no-daemon
-    if ($LASTEXITCODE -ne 0) { throw "Unit test atau build APK Android gagal" }
-
-    $apkSrc = if ($DebugBuild) {
-        Join-Path $androidDir "app\build\outputs\apk\debug\app-debug.apk"
+    if ($DebugBuild) {
+        Write-Host "[Stay Pro Android] Menjalankan unit test & build Debug (Standard + Full)..." -ForegroundColor Cyan
+        & .\gradlew.bat testStandardDebugUnitTest testFullDebugUnitTest assembleStandardDebug assembleFullDebug --no-daemon
+        if ($LASTEXITCODE -ne 0) { throw "Unit test atau build Debug APK gagal" }
+        $stdSrc = Join-Path $androidDir "app\build\outputs\apk\standard\debug\app-standard-debug.apk"
+        $fullSrc = Join-Path $androidDir "app\build\outputs\apk\full\debug\app-full-debug.apk"
     } else {
-        Join-Path $androidDir "app\build\outputs\apk\release\app-release.apk"
+        Write-Host "[Stay Pro Android] Menjalankan unit test & build Signed Release (Standard + Full)..." -ForegroundColor Cyan
+        & .\gradlew.bat testStandardDebugUnitTest testFullDebugUnitTest assembleStandardRelease assembleFullRelease --no-daemon
+        if ($LASTEXITCODE -ne 0) { throw "Unit test atau build Signed Release APK gagal" }
+        $stdSrc = Join-Path $androidDir "app\build\outputs\apk\standard\release\app-standard-release.apk"
+        $fullSrc = Join-Path $androidDir "app\build\outputs\apk\full\release\app-full-release.apk"
     }
-    if (-not (Test-Path $apkSrc)) {
-        throw "Berkas APK tidak ditemukan di $apkSrc"
-    }
-    $rootApk = Join-Path $repoRoot "Stay Pro.apk"
-    Copy-Item -Path $apkSrc -Destination $rootApk -Force
-    $sizeMb = [math]::Round((Get-Item $rootApk).Length / 1MB, 2)
-    $sha256 = (Get-FileHash -Path $rootApk -Algorithm SHA256).Hash.ToLowerInvariant()
-    Write-Host "[Stay Pro Android] Build APK selesai & disalin paling depan: $rootApk ($sizeMb MB)" -ForegroundColor Green
-    Write-Host "[Stay Pro Android] APK SHA-256: $sha256" -ForegroundColor Cyan
 
-    # Verifikasi tanda tangan & izin APK dengan build-tools terbaru
+    if (-not (Test-Path $stdSrc)) { throw "Standard APK tidak ditemukan: $stdSrc" }
+    if (-not (Test-Path $fullSrc)) { throw "Full APK tidak ditemukan: $fullSrc" }
+
+    $rootStdApk = Join-Path $repoRoot "Stay Pro (Standard).apk"
+    $rootFullApk = Join-Path $repoRoot "Stay Pro.apk"
+    Copy-Item -Path $stdSrc -Destination $rootStdApk -Force
+    Copy-Item -Path $fullSrc -Destination $rootFullApk -Force
+
     $btDir = Get-ChildItem -Path (Join-Path $sdkDir "build-tools") -Directory |
         Sort-Object Name -Descending |
         Select-Object -First 1
-    if ($btDir) {
-        $apksigner = Join-Path $btDir.FullName "apksigner.bat"
-        if (Test-Path $apksigner) {
-            Write-Host "[Stay Pro Android] Verifikasi tanda tangan (apksigner verify --print-certs):" -ForegroundColor Cyan
-            & $apksigner verify --print-certs $rootApk
-            if ($LASTEXITCODE -ne 0) { throw "Verifikasi apksigner gagal!" }
+    $apksigner = if ($btDir) { Join-Path $btDir.FullName "apksigner.bat" } else { "" }
+    $aapt2 = if ($btDir) { Join-Path $btDir.FullName "aapt2.exe" } else { "" }
+
+    foreach ($pair in @(
+        @{ Label = "STANDARD (Bebas Play Protect)"; Path = $rootStdApk; RequireNoAcc = $true },
+        @{ Label = "FULL (Accessibility + HUD)"; Path = $rootFullApk; RequireNoAcc = $false }
+    )) {
+        $p = $pair.Path
+        $mb = [math]::Round((Get-Item $p).Length / 1MB, 2)
+        $sha = (Get-FileHash -Path $p -Algorithm SHA256).Hash.ToLowerInvariant()
+        Write-Host ""
+        Write-Host "=== $($pair.Label) ===" -ForegroundColor Green
+        Write-Host "  File   : $p ($mb MB)"
+        Write-Host "  SHA-256: $sha"
+        if ($apksigner -and (Test-Path $apksigner)) {
+            & $apksigner verify --print-certs $p
+            if ($LASTEXITCODE -ne 0) { throw "Verifikasi apksigner gagal untuk $p" }
         }
-        $aapt2 = Join-Path $btDir.FullName "aapt2.exe"
-        if (Test-Path $aapt2) {
-            Write-Host "[Stay Pro Android] Daftar izin APK (aapt2 dump permissions):" -ForegroundColor Cyan
-            & $aapt2 dump permissions $rootApk
+        if ($aapt2 -and (Test-Path $aapt2)) {
+            $perms = (& $aapt2 dump permissions $p | Out-String)
+            $manifestXml = (& $aapt2 dump xmltree $p --file AndroidManifest.xml | Out-String)
+            Write-Host "  Izin APK:"
+            $perms.Trim() -split "`n" | ForEach-Object { Write-Host "    $_" }
+            if ($pair.RequireNoAcc) {
+                if ($manifestXml -match "BIND_ACCESSIBILITY_SERVICE|DoomscrollAccessibilityService|SYSTEM_ALERT_WINDOW") {
+                    throw "PELANGGARAN KEAMANAN: Standard APK masih mengandung AccessibilityService atau SYSTEM_ALERT_WINDOW!"
+                }
+                Write-Host "  [AUDIT STANDARD OK] 0 BIND_ACCESSIBILITY_SERVICE, 0 SYSTEM_ALERT_WINDOW!" -ForegroundColor Green
+            }
         }
     }
 } finally {

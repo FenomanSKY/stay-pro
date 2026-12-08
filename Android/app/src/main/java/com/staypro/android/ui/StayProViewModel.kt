@@ -1,4 +1,4 @@
-// [Diubah oleh Gemini - 2026-12-06] ViewModel utama Stay Pro Android (StateFlow reaktif, countdown Focus Mode, Google Drive Sync, & Backup/Restore JSON)
+// [Diubah oleh Gemini - 2026-12-08] ViewModel utama Stay Pro Android dual-flavor (StateFlow reaktif, Usage Access sync Edisi Standard, Google Drive Sync, & Backup/Restore JSON)
 package com.staypro.android.ui
 
 import android.app.Application
@@ -16,6 +16,7 @@ import com.staypro.android.engine.RpgEngine
 import com.staypro.android.engine.StreakState
 import com.staypro.android.engine.TaskDifficulty
 import com.staypro.android.engine.XpActionResult
+import com.staypro.android.service.PlatformSensorBridge
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -132,6 +133,7 @@ class StayProViewModel(application: Application) : AndroidViewModel(application)
             val cur = _uiState.value
             val (dash, month, detail) = withContext(Dispatchers.IO) {
                 db.ensureInitialized()
+                PlatformSensorBridge.syncUsageIfNeeded(app, db)
                 Triple(
                     db.getDashboard(false),
                     db.getCalendarMonth(cur.calYear, cur.calMonth),
@@ -192,10 +194,27 @@ class StayProViewModel(application: Application) : AndroidViewModel(application)
         if (tab == MainTab.CALENDAR) refresh(false)
     }
 
+    fun syncUsageNow() {
+        viewModelScope.launch {
+            val added = withContext(Dispatchers.IO) {
+                PlatformSensorBridge.syncUsageIfNeeded(app, db)
+            }
+            refresh(false)
+            if (added > 0) {
+                showToast("Tersinkron +$added estimasi scroll dari penggunaan hari ini")
+            } else if (PlatformSensorBridge.isSensorEnabled(app)) {
+                showToast("Durasi penggunaan hari ini sudah mutakhir")
+            } else {
+                showToast("Aktifkan izin Usage Access terlebih dahulu")
+            }
+        }
+    }
+
     fun refresh(justCompleted: Boolean = false) {
         viewModelScope.launch {
             val cur = _uiState.value
             val (dash, month, detail) = withContext(Dispatchers.IO) {
+                PlatformSensorBridge.syncUsageIfNeeded(app, db)
                 Triple(
                     db.getDashboard(justCompleted),
                     db.getCalendarMonth(cur.calYear, cur.calMonth),

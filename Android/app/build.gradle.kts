@@ -1,4 +1,4 @@
-// [Diubah oleh Gemini - 2026-12-08] Konfigurasi Gradle modul :app Stay Pro Android v1.2.1 (Signed Release APK via env keystore di luar Git, R8 minify/shrink, & embedded OAuth opsional)
+// [Diubah oleh Gemini - 2026-12-08] Konfigurasi Gradle modul :app Stay Pro Android v1.3.0 (Dual-Edition standard bebas Accessibility vs full AccessibilityService + Signed Release R8)
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.compose.compiler)
@@ -18,8 +18,8 @@ android {
     applicationId = "com.staypro.android"
     minSdk = 26
     targetSdk = 35
-    versionCode = 3
-    versionName = "1.2.1"
+    versionCode = 4
+    versionName = "1.3.0"
 
     // Opsional: ditanam hanya di memori saat build via Android/build-apk.ps1 (kosong di repo Git)
     buildConfigField(
@@ -32,6 +32,17 @@ android {
       "GOOGLE_CLIENT_SECRET",
       escapeBuildConfig(System.getenv("STAYPRO_GOOGLE_CLIENT_SECRET"))
     )
+  }
+
+  flavorDimensions += "edition"
+  productFlavors {
+    create("standard") {
+      dimension = "edition"
+      versionNameSuffix = "-standard"
+    }
+    create("full") {
+      dimension = "edition"
+    }
   }
 
   signingConfigs {

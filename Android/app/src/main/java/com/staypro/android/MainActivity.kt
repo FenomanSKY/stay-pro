@@ -36,7 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.staypro.android.engine.MascotState
-import com.staypro.android.service.DoomscrollAccessibilityService
+import com.staypro.android.service.PlatformSensorBridge
 import com.staypro.android.ui.MainTab
 import com.staypro.android.ui.StayProViewModel
 import com.staypro.android.ui.components.SoraMascotImage
@@ -53,7 +53,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        DoomscrollAccessibilityService.requestHideOverlay()
+        PlatformSensorBridge.onAppForeground()
         enableEdgeToEdge()
         setContent {
             StayProRootApp(viewModel)
@@ -69,7 +69,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        DoomscrollAccessibilityService.requestHideOverlay()
+        PlatformSensorBridge.onAppForeground()
         if (!viewModel.uiState.value.isLoading) {
             viewModel.refresh(false)
         }
