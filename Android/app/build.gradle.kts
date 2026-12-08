@@ -1,4 +1,4 @@
-// [Diubah oleh Gemini - 2026-12-06] Konfigurasi Gradle modul :app Stay Pro Android v1.0 (embedded OAuth opsional via env build-time, nol rahasia di Git)
+// [Diubah oleh Gemini - 2026-12-08] Konfigurasi Gradle modul :app Stay Pro Android v1.2.1 (Signed Release APK via env keystore di luar Git, R8 minify/shrink, & embedded OAuth opsional)
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.compose.compiler)
@@ -18,8 +18,8 @@ android {
     applicationId = "com.staypro.android"
     minSdk = 26
     targetSdk = 35
-    versionCode = 1
-    versionName = "1.0.0"
+    versionCode = 3
+    versionName = "1.2.1"
 
     // Opsional: ditanam hanya di memori saat build via Android/build-apk.ps1 (kosong di repo Git)
     buildConfigField(
@@ -34,10 +34,26 @@ android {
     )
   }
 
+  signingConfigs {
+    create("release") {
+      val ksPath = System.getenv("STAYPRO_KEYSTORE_PATH")
+      if (!ksPath.isNullOrBlank()) {
+        storeFile = file(ksPath)
+        storePassword = System.getenv("STAYPRO_KEYSTORE_PASSWORD") ?: ""
+        keyAlias = System.getenv("STAYPRO_KEY_ALIAS") ?: "staypro-release"
+        keyPassword = System.getenv("STAYPRO_KEY_PASSWORD") ?: ""
+      }
+    }
+  }
+
   buildTypes {
     release {
-      isMinifyEnabled = false
+      isMinifyEnabled = true
+      isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+      if (!System.getenv("STAYPRO_KEYSTORE_PATH").isNullOrBlank()) {
+        signingConfig = signingConfigs.getByName("release")
+      }
     }
   }
 

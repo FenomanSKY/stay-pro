@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- [Diubah oleh Gemini - 2026-12-06] Konfigurasi AccessibilityService: pantau aplikasi & browser (TikTok, YT Shorts, IG Reels) + otomatis sembunyikan overlay saat keluar -->
+<!-- [Diubah oleh Gemini - 2026-12-08] Konfigurasi AccessibilityService ketat: hanya memantau TikTok, YouTube, Instagram, browser umum, & Stay Pro (tidak pernah membaca aplikasi bank/chat/SMS) -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:accessibilityEventTypes="typeViewScrolled|typeWindowContentChanged|typeWindowStateChanged"
     android:accessibilityFeedbackType="feedbackGeneric"
     android:accessibilityFlags="flagReportViewIds|flagRetrieveInteractiveWindows"
     android:canRetrieveWindowContent="true"
     android:description="@string/accessibility_service_desc"
-    android:notificationTimeout="120" />
+    android:notificationTimeout="120"
+    android:packageNames="com.zhiliaoapp.musically,com.ss.android.ugc.trill,com.ss.android.ugc.aweme,com.google.android.youtube,com.instagram.android,com.android.chrome,com.chrome.beta,com.chrome.dev,com.brave.browser,com.microsoft.emmx,org.mozilla.firefox,com.sec.android.app.sbrowser,com.opera.browser,com.opera.mini.native,com.kiwibrowser.browser,com.staypro.android" />

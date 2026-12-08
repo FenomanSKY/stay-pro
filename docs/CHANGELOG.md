@@ -1,8 +1,32 @@
-<!-- [Diubah oleh Gemini - 2026-12-07] Menambahkan entri rilis GitHub publik + pengembangan Stay Pro Windows Desktop v1.2 & Browser Extension MV3 v0.2 -->
+<!-- [Diubah oleh Gemini - 2026-12-08] Menambahkan rilis Android v1.2.1 Signed Release APK + penguatan izin minimal + skrip ADB install-to-phone + panduan Play Protect Appeal -->
 
 # Changelog & Log Keputusan — Stay Pro
 
 Catat setiap perubahan penting, keputusan desain, dan kemajuan implementasi di sini (terbaru di paling atas).
+
+---
+
+## 2026-12-08 — Penguatan Keamanan Android v1.2.1 (Signed Release APK, Izin Minimal, `android:packageNames` Ketat) + ADB Installer & Panduan Google Play Protect Appeal `[Gemini]`
+
+### Akar Masalah Blokir Google Play Protect Indonesia
+- Google Play Protect *Enhanced Fraud Protection* (aktif di Indonesia sejak Feb 2025) memblokir otomatis APK *sideload* dari browser/File Manager yang mendeklarasikan `BIND_ACCESSIBILITY_SERVICE`, diperburuk oleh APK v1.2.0 sebelumnya yang masih berupa `app-debug.apk` (`debuggable=true` + debug keystore), masih menyertakan `SYSTEM_ALERT_WINDOW`, dan belum membatasi `android:packageNames`.
+
+### Perbaikan & Peningkatan (`superpowers` TDD RED→GREEN)
+- **Signed Release APK R8 (`Android/app/build.gradle.kts`, `Android/app/proguard-rules.pro`, `Android/build-apk.ps1`):**
+  - Upgrade ke `versionCode = 3`, `versionName = "1.2.1"`, `isMinifyEnabled = true`, `isShrinkResources = true`, `debuggable = false`, dengan penandatanganan keystore rilis permanen di luar Git (`%USERPROFILE%\.staypro-keys\staypro-release.jks`, sertifikat `CN=Stay Pro Open Source, OU=FenomanSKY`, SHA-256 `f21e4289902f8671653c0800cf0da0d3784d232c33eb6333c673a1595171ff3c`).
+  - Ukuran APK menyusut **91%** dari `17,81 MB` → **`1,6 MB`** (seluruh 11 SVG Sora tetap utuh, aturan R8 keep WorkManager/Room `WorkDatabase_Impl` & `kotlinx.serialization` terverifikasi live).
+- **Hapus Izin `SYSTEM_ALERT_WINDOW` (`AndroidManifest.xml`, `ScrollCounterOverlayManager.kt`, `SettingsScreen.kt`):**
+  - Menghapus deklarasi `SYSTEM_ALERT_WINDOW` dan tombol `Izin Overlay` yang tak terpakai karena Floating HUD sudah menggunakan `TYPE_ACCESSIBILITY_OVERLAY` murni.
+- **Ruang Lingkup Ketat `android:packageNames` + Watchdog Auto-Hide (`accessibility_service_config.xml`, `ScrollDebouncer.kt`, `DoomscrollAccessibilityService.kt`, `strings.xml`):**
+  - Membatasi event AccessibilityService secara ketat di XML hanya pada TikTok, YouTube, Instagram, browser mobile, dan Stay Pro sendiri (tidak pernah menerima event dari aplikasi perbankan, pesan, SMS, atau pengelola kata sandi).
+  - Menambahkan `TargetAppClassifier.MONITORED_PACKAGES`, `shouldKeepOverlayVisibleForActiveRoot(...)`, dan watchdog 900 ms (aktif hanya saat HUD tampil) agar Floating HUD tetap otomatis menghilang ketika pengguna keluar ke Home atau aplikasi non-target.
+- **Skrip ADB 1-Klik & Panduan Banding Resmi (`Android/install-to-phone.ps1`, `docs/PLAY-PROTECT-APPEAL.md`):**
+  - Menambahkan `Android/install-to-phone.ps1` (USB / Wireless Debugging, mendukung `-ReplaceDebug`) dan dokumen siap salin `docs/PLAY-PROTECT-APPEAL.md` berisi fingerprint sertifikat, hash APK, dan teks pengajuan banding Google Play Protect.
+
+### Verifikasi & Bukti Nyata
+- **Unit Test JVM (`StayProEngineTest`):** **15 / 15 PASS** (`0` failures, `0` errors) + `lintVitalRelease` lolos.
+- **Verifikasi Biner Rilis:** `apksigner verify --print-certs` valid (`CN=Stay Pro Open Source`), `aapt2 dump badging` & `permissions` memastikan `HAS_DEBUGGABLE=False`, `0` `SYSTEM_ALERT_WINDOW`, dan `11/11` SVG Sora terpaket.
+- **PowerShell 5.1 AST:** `Android/build-apk.ps1` dan `Android/install-to-phone.ps1` **0 error**.
 
 ---
 

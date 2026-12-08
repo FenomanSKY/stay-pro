@@ -1,4 +1,4 @@
-// [Diubah oleh Gemini - 2026-12-07] AccessibilityService sensor scroll per video unik (aplikasi & browser TikTok/Shorts/Reels) + Floating Live HUD Overlay + filter self-overlay & browser stickiness + pemblokir kuota & Focus Mode
+// [Diubah oleh Gemini - 2026-12-08] AccessibilityService ruang lingkup ketat (android:packageNames) + watchdog auto-hide saat pindah ke Home/app non-target + Floating HUD tanpa SYSTEM_ALERT_WINDOW
 package com.staypro.android.service
 
 import android.accessibilityservice.AccessibilityService
@@ -10,6 +10,8 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Rect
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.text.TextUtils
 import android.view.accessibility.AccessibilityEvent
@@ -29,12 +31,25 @@ class DoomscrollAccessibilityService : AccessibilityService() {
 
     private val debouncer = ScrollDebouncer(cooldownMs = 650L)
     private lateinit var overlayManager: ScrollCounterOverlayManager
+    private val watchdogHandler = Handler(Looper.getMainLooper())
     private var lastBlockLaunchAtMs = 0L
     private var warnedDateIso = ""
     private var sessionUniqueScrolls = 0
     private var activeVideoKey = ""
     private var lastBrowserPackage: String? = null
     private var lastBrowserPlatform: ScrollPlatform? = null
+
+    private val overlayWatchdog = object : Runnable {
+        override fun run() {
+            if (!::overlayManager.isInitialized || !overlayManager.isShowing) return
+            val activePkg = runCatching { rootInActiveWindow?.packageName?.toString() }.getOrNull()
+            if (!TargetAppClassifier.shouldKeepOverlayVisibleForActiveRoot(activePkg, packageName)) {
+                hideOverlayAndResetBrowser()
+                return
+            }
+            watchdogHandler.postDelayed(this, 900L)
+        }
+    }
 
     companion object {
         private const val CHANNEL_ID = "staypro_scroll_alerts"
@@ -64,12 +79,13 @@ class DoomscrollAccessibilityService : AccessibilityService() {
 
     override fun onServiceConnected() {
         super.onServiceConnected()
-        overlayManager = ScrollCounterOverlayManager(this, preferAccessibilityOverlay = true)
+        overlayManager = ScrollCounterOverlayManager(this)
         activeInstance = WeakReference(this)
         ensureNotificationChannel()
     }
 
     override fun onDestroy() {
+        watchdogHandler.removeCallbacks(overlayWatchdog)
         if (activeInstance?.get() === this) {
             activeInstance = null
         }
@@ -249,6 +265,8 @@ class DoomscrollAccessibilityService : AccessibilityService() {
             duplicateNotice = duplicateNotice,
             clearDuplicateNotice = clearDuplicateNotice,
         )
+        watchdogHandler.removeCallbacks(overlayWatchdog)
+        watchdogHandler.postDelayed(overlayWatchdog, 900L)
     }
 
     private fun hideOverlayAndResetBrowser() {
@@ -258,6 +276,7 @@ class DoomscrollAccessibilityService : AccessibilityService() {
     }
 
     private fun hideOverlaySafe() {
+        watchdogHandler.removeCallbacks(overlayWatchdog)
         if (::overlayManager.isInitialized) {
             overlayManager.hide()
         }

@@ -524,4 +524,30 @@ class StayProEngineTest {
         assertFalse(TargetAppClassifier.isRectActuallyVisible(0, 0, 0, 100))
         assertTrue(TargetAppClassifier.isRectActuallyVisible(178, 963, 903, 1005))
     }
+
+    @Test
+    fun testMonitoredPackagesStrictScopeAndOverlayWatchdogHide() {
+        // Daftar paket yang dipantau AccessibilityService hanya mencakup TikTok, YouTube, Instagram, & browser
+        val monitored = TargetAppClassifier.MONITORED_PACKAGES
+        assertTrue("com.zhiliaoapp.musically" in monitored)
+        assertTrue("com.google.android.youtube" in monitored)
+        assertTrue("com.instagram.android" in monitored)
+        assertTrue("com.android.chrome" in monitored)
+        // Tidak boleh mencakup aplikasi perbankan, chat, atau launcher
+        assertFalse("com.whatsapp" in monitored)
+        assertFalse("com.bca" in monitored)
+        assertFalse("com.google.android.apps.nexuslauncher" in monitored)
+
+        // Watchdog overlay saat android:packageNames dibatasi:
+        // - Tetap tampil jika root aktif adalah TikTok, Chrome, atau SystemUI/keyboard sementara
+        assertTrue(TargetAppClassifier.shouldKeepOverlayVisibleForActiveRoot("com.zhiliaoapp.musically", "com.staypro.android"))
+        assertTrue(TargetAppClassifier.shouldKeepOverlayVisibleForActiveRoot("com.android.chrome", "com.staypro.android"))
+        assertTrue(TargetAppClassifier.shouldKeepOverlayVisibleForActiveRoot("com.android.systemui", "com.staypro.android"))
+        // - Wajib sembunyi jika pengguna keluar ke Home, WhatsApp, app bank, Stay Pro sendiri, atau root null
+        assertFalse(TargetAppClassifier.shouldKeepOverlayVisibleForActiveRoot(null, "com.staypro.android"))
+        assertFalse(TargetAppClassifier.shouldKeepOverlayVisibleForActiveRoot("com.staypro.android", "com.staypro.android"))
+        assertFalse(TargetAppClassifier.shouldKeepOverlayVisibleForActiveRoot("com.google.android.apps.nexuslauncher", "com.staypro.android"))
+        assertFalse(TargetAppClassifier.shouldKeepOverlayVisibleForActiveRoot("com.whatsapp", "com.staypro.android"))
+        assertFalse(TargetAppClassifier.shouldKeepOverlayVisibleForActiveRoot("id.co.bri.brimo", "com.staypro.android"))
+    }
 }

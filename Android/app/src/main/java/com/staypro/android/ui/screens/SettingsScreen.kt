@@ -1,9 +1,7 @@
-// [Diubah oleh Gemini - 2026-12-06] Layar Koneksi & Pengaturan Android (Sensor Aksesibilitas, Google Drive appDataFolder, Transparansi Penyimpanan & Backup JSON)
+// [Diubah oleh Gemini - 2026-12-08] Layar Koneksi & Pengaturan Android (Sensor Aksesibilitas ketat tanpa izin SYSTEM_ALERT_WINDOW, Google Drive appDataFolder, & Backup JSON)
 package com.staypro.android.ui.screens
 
 import android.content.Intent
-import android.net.Uri
-import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -54,7 +52,6 @@ fun SettingsScreen(
     var deviceName by remember(settings.deviceName) { mutableStateOf(settings.deviceName) }
 
     val sensorEnabled = remember(state.dashboard) { DoomscrollAccessibilityService.isServiceEnabled(ctx) }
-    val overlayAllowed = remember(state.dashboard) { Settings.canDrawOverlays(ctx) }
 
     val oauthJsonPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -132,7 +129,7 @@ fun SettingsScreen(
                 }
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = "Memantau scroll TikTok, YouTube Shorts, dan Instagram Reels (debounce 650 ms) serta menahan akses saat Mode Fokus atau batas harian habis.",
+                    text = "Ruang lingkup ketat: hanya memantau TikTok, YouTube Shorts, Instagram Reels, dan browser (anti bolak-balik per video). Floating HUD aktif otomatis tanpa izin Overlay tambahan.",
                     color = c.textSecondary,
                     fontSize = 12.sp,
                 )
@@ -153,29 +150,12 @@ fun SettingsScreen(
                         Text(if (sensorEnabled) "Aksesibilitas (Aktif)" else "Aktifkan Sensor", fontSize = 12.sp)
                     }
                     OutlinedButton(
-                        onClick = {
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                                ctx.startActivity(
-                                    Intent(
-                                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                                        Uri.parse("package:${ctx.packageName}"),
-                                    )
-                                )
-                            }
-                        },
+                        onClick = { vm.simulateScroll("yt_shorts", 5) },
                         border = BorderStroke(1.dp, c.borderStrong),
                         shape = RoundedCornerShape(8.dp),
                     ) {
-                        Text(if (overlayAllowed) "Overlay OK" else "Izin Overlay", color = c.textPrimary, fontSize = 12.sp)
+                        Text("+5 Shorts", color = c.textPrimary, fontSize = 12.sp)
                     }
-                }
-                Spacer(Modifier.height(8.dp))
-                OutlinedButton(
-                    onClick = { vm.simulateScroll("yt_shorts", 5) },
-                    border = BorderStroke(1.dp, c.borderStrong),
-                    shape = RoundedCornerShape(8.dp),
-                ) {
-                    Text("Uji sensor (+5 Shorts)", color = c.textPrimary, fontSize = 12.sp)
                 }
             }
         }

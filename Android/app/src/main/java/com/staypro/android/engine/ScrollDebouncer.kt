@@ -1,4 +1,4 @@
-// [Diubah oleh Gemini - 2026-12-07] Detektor aplikasi + website browser (TikTok/Shorts/Reels), filter event self-overlay & browser stickiness, ekstraktor video stabil, & pelacak video unik anti bolak-balik per hari
+// [Diubah oleh Gemini - 2026-12-08] Detektor aplikasi + website browser dengan MONITORED_PACKAGES ketat & watchdog overlay saat packageNames dibatasi, ekstraktor video stabil, & anti bolak-balik per hari
 package com.staypro.android.engine
 
 import java.time.LocalDate
@@ -38,6 +38,22 @@ object TargetAppClassifier {
         "com.opera.mini.native",
         "com.kiwibrowser.browser",
     )
+
+    /**
+     * Daftar ketat paket yang dipantau AccessibilityService (harus selaras 1:1 dengan android:packageNames di XML).
+     * Tidak pernah mencakup aplikasi perbankan, perpesanan, SMS, atau pengelola kata sandi.
+     */
+    val MONITORED_PACKAGES: Set<String> =
+        TIKTOK_PACKAGES + setOf(YOUTUBE_PACKAGE, INSTAGRAM_PACKAGE) + BROWSER_PACKAGES
+
+    fun shouldKeepOverlayVisibleForActiveRoot(
+        activeRootPackage: String?,
+        ownPackage: String,
+    ): Boolean {
+        val pkg = activeRootPackage?.trim()?.lowercase().orEmpty()
+        if (pkg.isEmpty() || pkg == ownPackage.trim().lowercase()) return false
+        return pkg in MONITORED_PACKAGES || isIgnoredSystemPackage(pkg)
+    }
 
     fun isIgnoredSystemPackage(packageName: String): Boolean {
         val pkg = packageName.trim().lowercase()

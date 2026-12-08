@@ -30,12 +30,12 @@
 
 ## Unduh & Pasang
 
-### Android (`Stay Pro.apk`)
-1. Unduh **`Stay-Pro-v1.2.0-android.apk`** dari halaman [Releases](https://github.com/FenomanSKY/stay-pro/releases/latest) langsung di HP Android Anda (minimal Android 8.0 / API 26).
-2. Pasang APK (izinkan *Install unknown apps* bila diminta).
-3. Buka **Stay Pro** → login 1-klik Google Drive (atau *Lanjut Mode Lokal*) → aktifkan **Stay Pro — Sensor Anti-Doomscrolling** di Pengaturan Aksesibilitas agar overlay & penghitung scroll TikTok/Shorts/Reels berjalan otomatis.
+### Android (`Stay Pro.apk` — Signed Release v1.2.1, `1,6 MB`)
+1. Unduh **`Stay-Pro-v1.2.1-android.apk`** dari halaman [Releases](https://github.com/FenomanSKY/stay-pro/releases/latest) (minimal Android 8.0 / API 26, R8 optimized, tanpa izin `SYSTEM_ALERT_WINDOW`, ruang lingkup Accessibility dibatasi ketat ke TikTok/YouTube/Instagram/browser).
+2. **Catatan Google Play Protect Indonesia:** Karena fitur hitung scroll per video memakai `AccessibilityService`, Play Protect *Enhanced Fraud Protection* di Indonesia memblokir *sideload* langsung dari browser. Pasang lewat jalur resmi developer **ADB USB / Wireless Debugging** menggunakan [`Android/install-to-phone.ps1`](./Android/install-to-phone.ps1), dan lihat panduan banding resmi Play Protect di [`docs/PLAY-PROTECT-APPEAL.md`](./docs/PLAY-PROTECT-APPEAL.md).
+3. Buka **Stay Pro** → login 1-klik Google Drive (atau *Lanjut Mode Lokal*) → aktifkan **Stay Pro — Sensor Anti-Doomscrolling** di Pengaturan Aksesibilitas agar Floating HUD & penghitung scroll TikTok/Shorts/Reels berjalan otomatis.
 
-Panduan lengkap & build dari sumber: [`Android/README.md`](./Android/README.md)
+Panduan lengkap & build dari sumber: [`Android/README.md`](./Android/README.md) | [`docs/PLAY-PROTECT-APPEAL.md`](./docs/PLAY-PROTECT-APPEAL.md)
 
 ### Windows (`Stay Pro.exe` + Browser Extension MV3)
 1. Unduh **`Stay-Pro-v1.2.0-windows.exe`** (aplikasi Desktop native Tauri 2) dan **`Stay-Pro-v1.2.0-extension.zip`** dari halaman [Releases](https://github.com/FenomanSKY/stay-pro/releases/latest).

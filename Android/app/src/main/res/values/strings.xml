@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- [Diubah oleh Gemini - 2026-12-06] Resource string Bahasa Indonesia untuk Stay Pro Android -->
+<!-- [Diubah oleh Gemini - 2026-12-08] Resource string Bahasa Indonesia untuk Stay Pro Android (deskripsi privasi & ruang lingkup ketat AccessibilityService) -->
 <resources>
     <string name="app_name">Stay Pro</string>
     <string name="accessibility_service_label">Stay Pro — Sensor Anti-Doomscrolling</string>
-    <string name="accessibility_service_desc">Menghitung jumlah scroll di TikTok, YouTube Shorts, dan Instagram Reels secara lokal, mengingatkan saat kuota hampir habis, dan menahan akses saat Mode Fokus atau batas harian tercapai. Data tidak pernah dikirim ke pihak ketiga.</string>
+    <string name="accessibility_service_desc">Hanya memantau TikTok, YouTube, Instagram, dan browser untuk menghitung scroll per video unik serta menampilkan penghitung melayang dan penahan Mode Fokus. Tidak pernah membaca aplikasi perbankan, pesan, atau kata sandi. Seluruh pemrosesan 100% lokal di perangkat Anda.</string>
 </resources>

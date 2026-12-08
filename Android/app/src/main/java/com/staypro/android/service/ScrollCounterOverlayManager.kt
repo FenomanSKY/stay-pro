@@ -1,4 +1,4 @@
-// [Diubah oleh Gemini - 2026-12-07] Floating Live Scroll Counter HUD Overlay untuk Android (tampil otomatis di atas aplikasi & website TikTok/Shorts/Reels, anti self-event, clear duplicate notice saat video baru)
+// [Diubah oleh Gemini - 2026-12-08] Floating Live Scroll Counter HUD Overlay berbasis TYPE_ACCESSIBILITY_OVERLAY murni (tanpa izin SYSTEM_ALERT_WINDOW)
 package com.staypro.android.service
 
 import android.content.Context
@@ -6,10 +6,8 @@ import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import android.provider.Settings
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
@@ -23,10 +21,13 @@ import kotlin.math.abs
 
 class ScrollCounterOverlayManager(
     private val context: Context,
-    private val preferAccessibilityOverlay: Boolean = true,
 ) {
     private val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private val mainHandler = Handler(Looper.getMainLooper())
+
+    @Volatile
+    var isShowing: Boolean = false
+        private set
 
     private var rootView: LinearLayout? = null
     private var params: WindowManager.LayoutParams? = null
@@ -102,21 +103,10 @@ class ScrollCounterOverlayManager(
     }
 
     private fun resolveOverlayWindowType(): Int {
-        if (preferAccessibilityOverlay && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP_MR1) {
-            return WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
-        }
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-        } else {
-            @Suppress("DEPRECATION")
-            WindowManager.LayoutParams.TYPE_PHONE
-        }
+        return WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
     }
 
     private fun attachOverlayView() {
-        if (!preferAccessibilityOverlay && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(context)) {
-            return
-        }
 
         val container = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -273,6 +263,7 @@ class ScrollCounterOverlayManager(
         if (added) {
             rootView = container
             params = lp
+            isShowing = true
         }
     }
 
@@ -346,6 +337,7 @@ class ScrollCounterOverlayManager(
     }
 
     private fun detachNow() {
+        isShowing = false
         val v = rootView ?: return
         runCatching { wm.removeView(v) }
         rootView = null

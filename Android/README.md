@@ -1,10 +1,12 @@
-<!-- [Diubah oleh Gemini - 2026-12-07] Panduan memasang, login 1-klik Google Drive, Floating Live Scroll Counter Overlay anti bolak-balik, dan membangun Stay Pro Android v1.1 -->
+<!-- [Diubah oleh Gemini - 2026-12-08] Panduan Signed Release APK v1.2.1, ruang lingkup ketat AccessibilityService, pemasangan resmi ADB (USB/Wi-Fi), & panduan Play Protect Appeal -->
 
 # Stay Pro — Aplikasi Android (Kotlin + Jetpack Compose)
 
 Aplikasi Android native **Stay Pro** (`com.staypro.android`, minimal Android 8.0 / API 26) yang tersinkron **1:1 secara gratis & bebas bentrok** dengan **Stay Pro Desktop Windows** melalui folder tersembunyi **`appDataFolder`** di Google Drive pribadi Anda.
 
-## Fitur Utama v1.1
+## Fitur & Penguatan Keamanan v1.2.1
+- **Signed Release APK (`1,6 MB`, R8 Optimized, `debuggable=false`):** Ditandatangani dengan sertifikat rilis permanen (`CN=Stay Pro Open Source, OU=FenomanSKY`) — bukan build debug.
+- **Izin Minimal & Ruang Lingkup Ketat (`android:packageNames`):** Izin `SYSTEM_ALERT_WINDOW` telah dihapus sepenuhnya (Floating HUD memakai `TYPE_ACCESSIBILITY_OVERLAY` bawaan). `DoomscrollAccessibilityService` dibatasi ketat di XML hanya pada TikTok, YouTube, Instagram, browser mobile, & Stay Pro (tidak pernah menerima event dari aplikasi bank, pesan, SMS, atau pengelola kata sandi), lengkap dengan *watchdog* auto-hide saat pindah ke Home/aplikasi lain.
 - **Floating Live Scroll Counter Overlay (`ScrollCounterOverlayManager`):** Muncul otomatis di pojok kanan atas saat membuka **aplikasi native** maupun **website di browser Android** (Chrome, Brave, Edge, Firefox, Samsung Internet, Opera, Kiwi) pada **TikTok**, **YouTube Shorts**, dan **Instagram Reels**. Menampilkan total scroll harian vs batas, jumlah video unik sesi & ditonton hari ini, *progress bar* warna dinamis (hijau → kuning 80% → merah batas tercapai), tombol *minimize* (`−`/`+`) ke pil mungil, bisa digeser agar tidak menutup tombol video, dan otomatis menghilang begitu keluar dari feed atau masuk ke Stay Pro.
 - **Sensor Anti-Doomscrolling Per-Video Unik & Anti Bolak-Balik (`AccessibilityService`):** Setiap video diidentifikasi dari ID video URL atau tanda tangan kreator + caption yang benar-benar tampil di layar (`bounds > 2 px`, *direct O(1) `url_bar` lookup*). Jika pengguna scroll bolak-balik ke video yang sudah pernah ditonton hari itu, hitungan **tidak bertambah (`+0`)** dan HUD menampilkan lencana emas **`Video sama · tidak dihitung (+0)`** (*cooldown* anti-spam **650 ms**).
 - **Peringatan 80% & Layar Pemblokir Penuh (`BlockerOverlayActivity`):** Memberi notifikasi lembut saat 80% kuota gabungan (Android + Windows) terpakai, serta menahan akses dan menampilkan **Maskot Sora** + 1 **Aktivitas Pengganti berhadiah XP** saat batas harian habis atau **Focus Mode** aktif.
@@ -15,10 +17,20 @@ Aplikasi Android native **Stay Pro** (`com.staypro.android`, minimal Android 8.0
 ---
 
 ## Cara Memasang di HP Android
-1. Salin berkas **[Stay Pro.apk](../Stay%20Pro.apk)** dari folder paling depan proyek ke HP Android Anda (lewat kabel USB, WhatsApp/Telegram, atau Google Drive) lalu pasang (izinkan *Install unknown apps* bila diminta).
+> **Catatan Google Play Protect Indonesia (*Enhanced Fraud Protection*):** Karena Stay Pro menggunakan `AccessibilityService` (untuk menghitung scroll per video unik TikTok/Shorts/Reels), pemasangan APK *sideload* langsung dari browser di HP Indonesia dapat diblokir otomatis oleh Play Protect. Gunakan jalur developer resmi lewat **ADB (`install-to-phone.ps1`)** di bawah ini (USB atau Wi-Fi tanpa kabel, tanpa perlu mematikan Play Protect), atau lihat panduan pengajuan banding resmi di [`docs/PLAY-PROTECT-APPEAL.md`](../docs/PLAY-PROTECT-APPEAL.md).
+
+### Opsi 1 — Pasang 1-Klik via ADB dari PC (Disarankan)
+```powershell
+# 1. Aktifkan USB Debugging di HP, colok kabel USB & izinkan pop-up di layar HP, lalu jalankan:
+& "D:\Project Engineering\Stay Pro\Android\install-to-phone.ps1"
+
+# Jika sebelumnya sudah terpasang versi Debug lama:
+& "D:\Project Engineering\Stay Pro\Android\install-to-phone.ps1" -ReplaceDebug
+```
+### Opsi 2 — Sideload APK Langsung
+1. Unduh **`Stay-Pro-v1.2.1-android.apk`** dari GitHub Releases atau salin **[Stay Pro.apk](../Stay%20Pro.apk)**.
 2. Buka **Stay Pro** → pada layar **Onboarding Langkah 1**, tap **`Masuk dengan Google`** menggunakan akun Google yang sama dengan Windows Anda.
-3. Pada **Langkah 2**, pilih preset target harian lalu tap **`Buka Pengaturan Aksesibilitas`** → aktifkan **Stay Pro — Sensor Anti-Doomscrolling** agar sensor TikTok/Shorts/Reels bekerja otomatis.
-4. *(Opsional untuk pemblokir penuh)* Di tab **Koneksi**, tap **`Izin Overlay`** agar layar pemblokir Sora selalu muncul mulus di atas aplikasi lain.
+3. Pada **Langkah 2**, pilih preset target harian lalu tap **`Buka Pengaturan Aksesibilitas`** → aktifkan **Stay Pro — Sensor Anti-Doomscrolling** agar sensor & Floating HUD TikTok/Shorts/Reels bekerja otomatis (tanpa perlu izin Overlay tambahan).
 
 ---
 
